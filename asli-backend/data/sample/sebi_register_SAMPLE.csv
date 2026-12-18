@@ -1,0 +1,7 @@
+reg_no,name,category,status,valid_until,email,phone,website
+INA990000101,SAMPLE Asha Rao Advisory,Investment Adviser,active,2029-03-31,contact@sample-asharao.example,9990000101,sample-asharao.example
+INA990000102,SAMPLE Brightpath Wealth Advisers Pvt Ltd,Investment Adviser,active,2028-06-30,help@sample-brightpath.example,9990000102,sample-brightpath.example
+INH990000201,SAMPLE Kiran Mehta Research,Research Analyst,active,2030-01-15,kiran@sample-kmresearch.example,9990000201,sample-kmresearch.example
+INH990000202,SAMPLE Northstar Equity Research LLP,Research Analyst,cancelled,2025-02-28,,,
+INA990000103,SAMPLE Devika Iyer,Investment Adviser,active,2027-11-30,,,
+INZ990000301,SAMPLE Ganga Securities Ltd,Stock Broker,active,,support@sample-gangasec.example,9990000301,sample-gangasec.example

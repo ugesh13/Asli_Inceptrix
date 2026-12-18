@@ -1,0 +1,48 @@
+/* Tokens copied from DESIGN.md (source of truth). Change DESIGN.md first. */
+:root {
+  --bg: #0a1424;
+  --bg-rgb: 10, 20, 36;
+  --surface: #0e2238;
+  --raised: #13304f;
+  --rule: #2a5680;
+  --control-edge: #4a7baa;
+  --text: #e6eef7;
+  --text-muted: #9cb3ca;
+  --accent: #5ce1f5;
+  --accent-ink: #0a1424;
+  --match: #5ce1f5;
+  --warning: #ff5c6c;
+  --unknown: #f5b63a;
+  --sample: #f5b63a;
+
+  --scrim-alpha: 0.82;
+  --glass-alpha: 0.72;
+  --glass-fill: rgba(14, 34, 56, var(--glass-alpha));
+  --glass-edge: rgba(147, 169, 192, 0.22);
+  --glass-hi: inset 0 1px 0 rgba(230, 238, 247, 0.1);
+  --glass-shadow: 0 24px 48px -24px rgba(0, 0, 0, 0.6);
+  --glass-blur: blur(20px) saturate(140%);
+
+  --font: "Schibsted Grotesk Variable", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --fs-display: clamp(2.5rem, 5.2vw, 4.75rem);
+  --fs-verdict: clamp(2.25rem, 4.4vw, 4rem);
+  --fs-h2: clamp(1.75rem, 2.6vw, 2.5rem);
+  --fs-h3: 1.375rem;
+  --fs-lead: 1.25rem;
+  --fs-body: 1rem;
+  --fs-small: 0.875rem;
+
+  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px; --s7: 48px; --s8: 72px; --s9: 112px;
+  --r-control: 8px;
+  --r-panel: 16px;
+  --r-card: 12px;
+  --tap: 48px;
+
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --margin: 72px;
+  --gutter: 24px;
+  --header-h: 72px;
+}
+
+@media (max-width: 1279px) { :root { --margin: 32px; } }
+@media (max-width: 1023px) { :root { --margin: 16px; --gutter: 16px; --header-h: 56px; } }
