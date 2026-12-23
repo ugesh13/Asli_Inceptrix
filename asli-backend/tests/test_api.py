@@ -30,13 +30,16 @@ def test_check_text_main_flow(client):
     body = r.json()
     assert body["verdict"] == "warning_sign"
     codes = [x["reason_code"] for x in body["results"]]
-    assert codes == ["REGISTERED_NAME_MATCHES", "CONTACT_MISMATCH", "LISTED_ON_NSE"]
+    assert codes == ["SAMPLE_DATA_ONLY", "CONTACT_MISMATCH", "SAMPLE_DATA_ONLY"]
     assert all(x["evidence"]["is_sample_data"] for x in body["results"])
     assert body["stored"] is None  # nothing stored without consent
 
 
 def test_sources(client):
-    assert client.get("/v1/sources").json()["sebi"]["loaded"] is True
+    body = client.get("/v1/sources").json()
+    assert body["sebi"]["loaded"] is True and body["sebi"]["kind"] == "sample"
+    assert body["nse"]["loaded"] is True and body["nse"]["kind"] == "sample"
+    assert "record_count" in body["sebi"] and body["sebi"]["url"] == "https://www.sebi.gov.in"
 
 
 # --- input validation & abuse ------------------------------------------------
@@ -183,7 +186,7 @@ def test_image_flow_with_stubbed_reader(client, monkeypatch):
     body = r.json()
     assert r.status_code == 200 and body["extracted_by"] == "vision_model"
     assert [x["claimed"] for x in body["results"]] == ["INH990000201", "SMPLPOWER"]
-    assert body["verdict"] == "records_match"
+    assert body["verdict"] == "cant_confirm"  # sample data never returns records_match
 
 
 # --- consent storage, access, deletion ----------------------------------------
