@@ -63,10 +63,13 @@ export interface ApiErrorBody {
 
 export interface DatasetView {
   loaded: boolean;
+  kind?: "official" | "sample" | "stale";
   as_of?: string;
   is_sample_data?: boolean;
   records?: number;
+  record_count?: number;
   stale?: boolean;
+  url?: string | null;
 }
 
 export interface SourcesResponse {

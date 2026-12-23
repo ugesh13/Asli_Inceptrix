@@ -4,9 +4,14 @@ import { AsliError, api, describeError } from "../api/client";
 import { sceneBus } from "../scene/bus";
 import { scrollToEl, scrollTop } from "../motion/lenis";
 import { Notice } from "../ui/Notice";
+import { Icon } from "../ui/Icon";
+import { Reveal } from "../ui/Fx";
+import { Faq, Features, FinalCta, Flags, HeroChips, Marquee, Stats } from "./Landing";
+import { LANDING as L } from "./landingCopy";
 import { addHistory } from "../ui/history";
 import { Result } from "./Result";
-import { EXAMPLES, fmtDate, type Lang } from "./labels";
+import { EXAMPLES, fmtDate } from "./labels";
+import { STRINGS, type Lang } from "../i18n";
 
 const MAX_CHARS = 4000;
 const MAX_BYTES = 5 * 1024 * 1024;
@@ -39,6 +44,8 @@ export function Home({ sources, sourcesError, online, motion, wide, lang = "en" 
   const textRef = useRef<HTMLTextAreaElement>(null);
   const howRef = useRef<HTMLElement>(null);
   const [howStep, setHowStep] = useState(0);
+  const [isExampleResult, setIsExampleResult] = useState(false);
+  const t = STRINGS[lang];
   const ids = { text: useId(), count: useId(), err: useId(), consent: useId(), file: useId() };
 
   const tooLong = text.length > MAX_CHARS;
@@ -113,22 +120,23 @@ export function Home({ sources, sourcesError, online, motion, wide, lang = "en" 
     }
   };
 
-  const submit = useCallback(async (e?: React.FormEvent) => {
-    e?.preventDefault();
-    if (empty) { setTriedEmpty(true); (mode === "text" ? textRef.current : document.getElementById(ids.file))?.focus(); return; }
-    if (disabled || inFlight.current) return; // blocks double taps and duplicate submissions
+  const runCheck = useCallback(async (overrideText?: string, fromExample = false) => {
+    const activeText = overrideText ?? text;
+    const isEmptyNow = overrideText === undefined ? empty : activeText.trim().length === 0;
+    if (isEmptyNow) { setTriedEmpty(true); (mode === "text" ? textRef.current : document.getElementById(ids.file))?.focus(); return; }
+    if ((overrideText === undefined && disabled) || inFlight.current || blocked || !online) return;
     inFlight.current = true;
     setStatus("sending");
     setError(null);
-    setUpload(mode === "image" ? 0 : null);
+    setIsExampleResult(fromExample);
+    setUpload(overrideText === undefined && mode === "image" ? 0 : null);
     sceneBus.set({ state: "loading", outcomes: [] });
     const ctl = new AbortController();
     abortRef.current = ctl;
     try {
-      const res = mode === "text"
-        ? await api.checkText(text, consent, ctl.signal)
+      const res = overrideText !== undefined || mode === "text"
+        ? await api.checkText(activeText, consent, ctl.signal)
         : await api.checkImage(file!, consent, (f) => setUpload(f), ctl.signal);
-      // The verdict is shown only now, from the server's answer. Never before.
       if (res.stored) {
         addHistory({
           check_id: res.stored.check_id,
@@ -161,7 +169,12 @@ export function Home({ sources, sourcesError, online, motion, wide, lang = "en" 
       abortRef.current = null;
       setUpload(null);
     }
-  }, [empty, disabled, mode, text, consent, file, motion, ids.file]);
+  }, [empty, disabled, blocked, online, mode, text, consent, file, motion, ids.file]);
+
+  const submit = useCallback((e?: React.FormEvent) => {
+    e?.preventDefault();
+    void runCheck(undefined, false);
+  }, [runCheck]);
 
   const again = () => {
     setResult(null);
@@ -169,14 +182,15 @@ export function Home({ sources, sourcesError, online, motion, wide, lang = "en" 
     setText("");
     setFile(null);
     setConsent(false);
+    setIsExampleResult(false);
     sceneBus.set({ state: "idle", outcomes: [] });
     scrollTop();
     window.setTimeout(() => textRef.current?.focus({ preventScroll: true }), motion ? 500 : 0);
   };
 
-  const applyExample = (t: string) => {
-    setMode("text"); setText(t); setError(null); setTriedEmpty(false);
-    textRef.current?.focus();
+  const runExample = (exText: string) => {
+    setMode("text"); setText(exText); setError(null); setTriedEmpty(false);
+    void runCheck(exText, true);
   };
 
   const onKeyMode = (e: React.KeyboardEvent) => {
@@ -190,27 +204,52 @@ export function Home({ sources, sourcesError, online, motion, wide, lang = "en" 
 
   const err = error ? describeError(error) : null;
   const slow = status === "sending" && elapsed > 4000;
-  const sample = !!(sources && (sources.sebi.is_sample_data || sources.nse.is_sample_data));
+  const sebiKind = sources?.sebi.kind ?? (sources?.sebi.is_sample_data ? "sample" : sources?.sebi.stale ? "stale" : "official");
+  const nseKind = sources?.nse.kind ?? (sources?.nse.is_sample_data ? "sample" : sources?.nse.stale ? "stale" : "official");
 
   return (
     <>
       <section className="hero wrap" aria-labelledby="hero-title">
-        <div className="grid12">
+        <div className="hero-grid">
           <div className="hero-text">
-            <h1 id="hero-title">Check the tip before you pay.</h1>
-            <p className="lead">Paste a message or upload a screenshot. We check each claim against copies of the SEBI register and NSE's list of shares, and show you the evidence.</p>
+            <p className="kicker glass-lite"><Icon name="lens" size={16} />{L.heroKicker}</p>
+            <h1 id="hero-title">
+              {lang === "en" ? <>{L.heroTitleA}<br /><span className="grad-text">{L.heroTitleB}</span></> : <span className="grad-text">{t.heroTitle}</span>}
+            </h1>
+            <p className="lead">{t.heroLead}</p>
+            <div className="hero-cta">
+              <a href="#checker" className="btn btn-primary btn-xl">{L.ctaPrimary}</a>
+              <a href="#how" className="btn btn-ghost btn-xl">{L.ctaSecondary}</a>
+            </div>
             <div className="sources-line small muted" aria-live="polite">
               {sources ? (
                 <ul>
-                  <li>Checked against SEBI's list of registered firms (our copy from <span className="tnum">{fmtDate(sources.sebi.as_of)}</span>{sources.sebi.is_sample_data ? ", sample data" : ""}).</li>
-                  <li>And NSE's list of listed shares (our copy from <span className="tnum">{fmtDate(sources.nse.as_of)}</span>{sources.nse.is_sample_data ? ", sample data" : ""}).</li>
+                  <li>{t.sebiSourceLine(fmtDate(sources.sebi.as_of), sebiKind)}</li>
+                  <li>{t.nseSourceLine(fmtDate(sources.nse.as_of), nseKind)}</li>
                 </ul>
-              ) : sourcesError ? <p>Can't reach the checking service right now. You can still try a check.</p> : <p>Loading which lists we check against…</p>}
+              ) : sourcesError ? <p>{t.sourcesError}</p> : <p>{t.sourcesLoading}</p>}
             </div>
           </div>
+          <div className="hero-visual"><HeroChips /></div>
+        </div>
+        <a href="#checker" className="scroll-cue" aria-label="Scroll to the checker"><span /></a>
+      </section>
 
-          <div className="hero-panel">
-            <form className="dock glass" data-testid="input-panel" onSubmit={submit} noValidate aria-label="Check a tip">
+      <Marquee />
+
+      <section id="checker" className="section wrap checker" aria-labelledby="checker-title">
+        <div className="grid12">
+          <Reveal className="checker-side">
+            <h2 id="checker-title">{L.checkerTitle}</h2>
+            <p className="section-lead">{L.checkerLead}</p>
+            <ul className="points">
+              {L.checkerPoints.map((pt) => (
+                <li key={pt.h} className="tilt glass-lite" data-tilt="6"><strong>{pt.h}</strong><span>{pt.p}</span></li>
+              ))}
+            </ul>
+          </Reveal>
+          <div className="checker-panel">
+          <form className="dock glass glow-border" data-testid="input-panel" onSubmit={submit} noValidate aria-label="Check a tip">
               <div className="mode-switch" role="radiogroup" aria-label="How do you want to share the tip?" onKeyDown={onKeyMode}>
                 {(["text", "image"] as Mode[]).map((m) => (
                   <button key={m} type="button" role="radio" data-mode={m} aria-checked={mode === m} tabIndex={mode === m ? 0 : -1}
@@ -219,7 +258,7 @@ export function Home({ sources, sourcesError, online, motion, wide, lang = "en" 
                   </button>
                 ))}
               </div>
-
+  
               {mode === "text" ? (
                 <div className="field">
                   <label htmlFor={ids.text} className="sr-only">The message you were sent</label>
@@ -233,44 +272,50 @@ export function Home({ sources, sourcesError, online, motion, wide, lang = "en" 
                     data-lenis-prevent />
                   <span id={ids.count} className={`counter tnum ${tooLong ? "over" : ""}`}>{text.length.toLocaleString("en-IN")} / {MAX_CHARS.toLocaleString("en-IN")}</span>
                   <div className="field-tools">
-                    <button type="button" className="btn btn-text" onClick={pasteFromClipboard}>Paste from clipboard</button>
+                    <button type="button" className="btn btn-text" onClick={pasteFromClipboard}>{t.pasteBtn}</button>
                   </div>
                 </div>
               ) : (
-                <label className={`drop ${drag ? "drag" : ""}`} htmlFor={ids.file}
-                  onDragOver={(e) => { e.preventDefault(); setDrag(true); }} onDragLeave={() => setDrag(false)}
-                  onDrop={(e) => { e.preventDefault(); setDrag(false); pickFile(e.dataTransfer.files[0]); }}>
-                  <input id={ids.file} type="file" accept="image/png,image/jpeg,image/webp" aria-describedby={ids.err}
-                    onChange={(e) => pickFile(e.target.files?.[0])} disabled={status === "sending"} />
-                  {file && preview ? (
-                    <span className="drop-file">
-                      <img src={preview} alt="Screenshot you chose" />
-                      <span><strong style={{ wordBreak: "break-all" }}>{file.name}</strong><br /><span className="small muted tnum">{(file.size / 1024 / 1024).toFixed(2)} MB. Tap to choose a different one.</span></span>
-                    </span>
-                  ) : (
-                    <>
-                      <strong>Choose a screenshot</strong>
-                      <span className="small muted">PNG, JPG or WebP, under 5 MB. You can also drop it here.</span>
-                    </>
-                  )}
-                </label>
+                <>
+                  <label className={`drop ${drag ? "drag" : ""}`} htmlFor={ids.file}
+                    onDragOver={(e) => { e.preventDefault(); setDrag(true); }} onDragLeave={() => setDrag(false)}
+                    onDrop={(e) => { e.preventDefault(); setDrag(false); pickFile(e.dataTransfer.files[0]); }}>
+                    <input id={ids.file} type="file" accept="image/png,image/jpeg,image/webp" aria-describedby={ids.err}
+                      onChange={(e) => pickFile(e.target.files?.[0])} disabled={status === "sending"} />
+                    {file && preview ? (
+                      <span className="drop-file">
+                        <img src={preview} alt="Screenshot you chose" />
+                        <span><strong style={{ wordBreak: "break-all" }}>{file.name}</strong><br /><span className="small muted tnum">{(file.size / 1024 / 1024).toFixed(2)} MB. Tap to choose a different one.</span></span>
+                      </span>
+                    ) : (
+                      <>
+                        <strong>{t.chooseScreenshot}</strong>
+                        <span className="small muted">{t.screenshotHint}</span>
+                      </>
+                    )}
+                  </label>
+                  <p className="small muted upload-privacy" role="note">
+                    {t.screenshotPrivacy}{" "}
+                    <a href="/privacy" data-link>{t.privacyLink}</a>
+                  </p>
+                </>
               )}
-
+  
               <div id={ids.err} aria-live="polite">
                 {tooLong && <Notice tone="coral" title="That's over 4,000 characters.">Paste just the tip, not the whole chat.</Notice>}
                 {triedEmpty && empty && <Notice tone="coral" title={mode === "text" ? "Paste the message you were sent first." : "Choose a screenshot first."} />}
                 {fileError && <Notice tone="coral" title="We can't use that file.">{fileError}</Notice>}
                 {pasteDenied && <Notice tone="amber" title="Your browser blocked reading the clipboard.">That's a browser setting, not a problem with Asli. Long-press or right-click inside the box and choose Paste instead.</Notice>}
               </div>
-
+  
               <label className="check consent" htmlFor={ids.consent}>
                 <input id={ids.consent} type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} disabled={status === "sending"} />
-                <span>Save this check for 30 days so I can look it up or delete it later. <a href="/privacy" data-link>How we handle data</a></span>
+                <span>{t.consentLabel} <a href="/privacy" data-link>{t.privacyLink}</a></span>
               </label>
-
+  
               <div className="submit-row">
                 <button type="submit" className="btn btn-primary btn-block" aria-disabled={disabled} aria-describedby={reason ? "submit-reason" : undefined}>
-                  {status === "sending" ? "Checking…" : "Check this tip"}
+                  {status === "sending" ? t.submitBusy : t.submitIdle}
                 </button>
                 {status === "sending" && (
                   <div style={{ marginTop: 8 }}>
@@ -291,9 +336,9 @@ export function Home({ sources, sourcesError, online, motion, wide, lang = "en" 
               {status === "sending" && slow && (
                 <button type="button" className="btn btn-text" onClick={() => abortRef.current?.abort()}>Cancel</button>
               )}
-
+  
               {!online && <Notice tone="amber" icon="offline" live title="You're offline.">Your message is still here. We'll let you check it when you're back online.</Notice>}
-
+  
               {err && status === "error" && (
                 <Notice tone={error?.status === 429 ? "amber" : "coral"} live title={err.title}
                   actions={error?.status === 503 && error.code === "image_reading_unavailable"
@@ -305,44 +350,72 @@ export function Home({ sources, sourcesError, online, motion, wide, lang = "en" 
                   {error?.requestId && error.status >= 500 && <span className="small tnum" style={{ display: "block", marginTop: 4 }}>Reference: {error.requestId}</span>}
                 </Notice>
               )}
-
-              <div className="examples">
-                <span className="small muted">60-second demo — try an example (sample):</span>
+  
+              <div className="examples examples-list">
+                <span className="small muted">{t.demoHeading}</span>
                 {EXAMPLES.map((ex) => (
-                  <button key={ex.label} type="button" className="btn" onClick={() => applyExample(ex.text)} disabled={status === "sending"}>{ex.label}</button>
+                  <div key={ex.id} className="example-row">
+                    <button type="button" className="btn" onClick={() => runExample(ex.text)} disabled={status === "sending"}>
+                      {lang === "hi" ? ex.labelHi : ex.label}
+                    </button>
+                    <span className="small muted">{lang === "hi" ? ex.expectedHi : ex.expected}</span>
+                  </div>
                 ))}
               </div>
-              {sample && <p className="small muted">The examples use the prototype's made-up records.</p>}
             </form>
           </div>
         </div>
       </section>
 
-      {result && <Result data={result} headingRef={headingRef} onAgain={again} motion={motion} lang={lang} />}
+      {result && <Result data={result} headingRef={headingRef} onAgain={again} motion={motion} lang={lang} isExample={isExampleResult} />}
+
+      <Features />
 
       <section id="how" ref={howRef} className={`how ${scrubbed ? "" : "static"}`} aria-labelledby="how-title">
         <div className="how-track">
           <div className="how-stage">
             <div className="wrap"><div className="grid12">
-              <div className="how-steps">
-                <h2 id="how-title">How Asli checks a tip</h2>
+              <div className="how-steps prose-scrim">
+                <h2 id="how-title">{t.howTitle}</h2>
+                <nav className="how-jumps" aria-label="Steps">
+                  {t.howSteps.map((s, i) => (
+                    <a key={s.id} href={`#${s.id}`} className="small">{i + 1}. {s.h}</a>
+                  ))}
+                </nav>
                 <div className="how-meter" aria-hidden="true">{[0, 1, 2].map((i) => <span key={i} data-on={howStep >= i} />)}</div>
                 <div className="how-steps-inner">
-                {[
-                  ["We read the message.", "Fixed rules pull out registration numbers, share names, phone numbers, emails, UPI IDs and links. If you send a screenshot, a model only copies the text out of it. It never decides the result."],
-                  ["We check each claim against its list.", "A registration number is matched against our copy of SEBI's register of intermediaries; a share against NSE's list of listed shares. We say which list we used and how old our copy is."],
-                  ["You get a result for every claim.", "Each claim shows what we found, the record itself and what we couldn't check. A warning sign is a reason to stop and verify, not proof of fraud. Records match is not a safety guarantee."],
-                ].map(([h, p], i) => (
-                  <div key={h} className="how-step" data-active={scrubbed ? String(howStep === i) : "true"}>
-                    <h3>{h}</h3><p>{p}</p>
+                {t.howSteps.map((s, i) => (
+                  <div key={s.id} id={s.id} className="how-step" data-active={scrubbed ? String(howStep === i) : "true"}>
+                    <h3>{s.h}</h3><p>{s.p}</p>
                   </div>
                 ))}
+                </div>
+                <div className="flow-strip" aria-label={`${t.flowTitle} (${t.exampleTag})`}>
+                  <span className="example-tag">{t.exampleTag}</span>
+                  <div className="flow-nodes">
+                    <span>{t.flowMessage}: INH990000201 + 9876543210</span>
+                    <span aria-hidden="true">→</span>
+                    <span>{t.flowClaims}</span>
+                    <span aria-hidden="true">→</span>
+                    <span>{t.flowRecords}</span>
+                    <span aria-hidden="true">→</span>
+                    <strong className="warning">{t.flowMismatch}</strong>
+                  </div>
+                </div>
+                <div style={{ marginTop: 20 }}>
+                  <button type="button" className="btn btn-primary" onClick={() => runExample(EXAMPLES[0].text)}>
+                    {t.howTryExample}
+                  </button>
                 </div>
               </div>
             </div></div>
           </div>
         </div>
       </section>
+      <Flags />
+      <Stats motion={motion} />
+      <Faq />
+      <FinalCta onGo={() => { const el = document.getElementById("checker"); if (el) scrollToEl(el, motion); setTimeout(() => textRef.current?.focus({ preventScroll: true }), motion ? 700 : 0); }} />
       <span className="sr-only" aria-live="polite">{status === "done" && result ? `Result: ${result.verdict_label}. ${result.summary}` : ""}</span>
     </>
   );

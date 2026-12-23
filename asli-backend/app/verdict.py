@@ -82,6 +82,10 @@ def check_sebi(ctx: Ctx, reg_no: str, names: list[str]) -> ClaimResult:
                                         f"message ('{names[0]}')."),
                            limits="Names can be spelled differently; check the register entry yourself.",
                            evidence=ev)
+    if ctx.sebi.is_sample:
+        return _cant("sebi_registration", reg_no, "SAMPLE_DATA_ONLY",
+                     f"{reg_no} matched a row in the simulated SEBI sample list, not the official register.",
+                     LIMIT_SEBI, ev)
     if not ctx.fresh(ctx.sebi):
         return _cant("sebi_registration", reg_no, "DATA_STALE",
                      "The number was in our copy of the register, but that copy is out of date.",
@@ -128,6 +132,10 @@ def check_contacts(ctx: Ctx, reg_no: str, claims: Claims) -> ClaimResult | None:
                                         "the details in the register."),
                            limits="Advisers can have more than one number; this is a warning sign, not proof.",
                            evidence=ev)
+    if ctx.sebi.is_sample:
+        return _cant("contact_details", "contact details", "SAMPLE_DATA_ONLY",
+                     f"The contact details matched a row in the simulated SEBI sample list for {reg_no}, not the official register.",
+                     LIMIT_SEBI, ev)
     return ClaimResult(claim_type="contact_details", claimed="contact details", outcome="match",
                        reason_code="CONTACT_MATCHES",
                        explanation=f"The contact details we could compare agree with the register entry for {reg_no}.",
@@ -167,6 +175,10 @@ def check_share(ctx: Ctx, share: dict) -> ClaimResult:
                                evidence=ev)
         return _cant("listed_share", sym, "SYMBOL_NOT_FOUND",
                      f"We did not find {sym} in the NSE data we hold.", LIMIT_SHARE, ev)
+    if ctx.nse.is_sample:
+        return _cant("listed_share", sym, "SAMPLE_DATA_ONLY",
+                     f"{sym} matched a row in the simulated NSE sample list, not the official list.",
+                     LIMIT_SHARE, ev)
     if not ctx.fresh(ctx.nse):
         return _cant("listed_share", sym, "DATA_STALE", "Found, but our copy of the NSE list is out of date.",
                      LIMIT_SHARE, ev)

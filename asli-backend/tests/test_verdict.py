@@ -33,11 +33,16 @@ def codes(resp):
 
 
 def test_registered_name_matches_and_listed_share():
+    r_sample = run(Claims(sebi_reg_nos=["INA990000101"], adviser_names=["Asha Rao Advisory"],
+                          shares=[{"symbol": "SMPLTECH", "exchange": "NSE"}]), is_sample=True)
+    assert r_sample.verdict == "cant_confirm"
+    assert codes(r_sample) == ["SAMPLE_DATA_ONLY", "SAMPLE_DATA_ONLY"]
+    assert r_sample.data_notice and "SAMPLE" in r_sample.data_notice
+
     r = run(Claims(sebi_reg_nos=["INA990000101"], adviser_names=["Asha Rao Advisory"],
-                   shares=[{"symbol": "SMPLTECH", "exchange": "NSE"}]))
+                   shares=[{"symbol": "SMPLTECH", "exchange": "NSE"}]), is_sample=False)
     assert r.verdict == "records_match"
     assert codes(r) == ["REGISTERED_NAME_MATCHES", "LISTED_ON_NSE"]
-    assert r.data_notice and "SAMPLE" in r.data_notice
     assert "not a safety guarantee" in r.disclaimer
 
 
@@ -89,7 +94,9 @@ def test_contact_mismatch_flags_copied_number():
 
 
 def test_contact_match():
-    r = run(Claims(sebi_reg_nos=["INA990000101"], phones=["9990000101"]))
+    r_sample = run(Claims(sebi_reg_nos=["INA990000101"], phones=["9990000101"]), is_sample=True)
+    assert r_sample.verdict == "cant_confirm" and codes(r_sample) == ["SAMPLE_DATA_ONLY", "SAMPLE_DATA_ONLY"]
+    r = run(Claims(sebi_reg_nos=["INA990000101"], phones=["9990000101"]), is_sample=False)
     assert "CONTACT_MATCHES" in codes(r) and r.verdict == "records_match"
 
 

@@ -4,17 +4,18 @@ const shot = (page: Page, name: string) => page.screenshot({ path: `screenshots/
 
 test.describe.configure({ mode: "serial" });
 
-test("warning example gives a warning with evidence, sample banner and footer", async ({ page }) => {
+test("warning example gives a warning with evidence, per-source chips and footer", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
-  await expect(page.getByText("Sample data: these are made-up records").first()).toBeVisible();
+  await expect(page.getByText(/SEBI register: simulated data/).first()).toBeVisible();
+  await expect(page.getByText(/NSE equities:/).first()).toBeVisible();
   await page.waitForTimeout(2500); // let the scene intro finish
   await shot(page, "01-hero-1440");
-  await page.getByRole("button", { name: "A tip with a warning sign" }).click();
-  await page.getByRole("button", { name: "Check this tip" }).click();
+  await page.getByRole("button", { name: "Run example: A tip with a warning sign" }).click();
   const heading = page.locator("#verdict-heading");
   await expect(heading).toHaveText("Warning sign");
   await expect(heading).toBeFocused();
+  await expect(page.locator("#result .example-tag").first()).toBeVisible();
   await expect(page.getByText("What we did not check")).toBeVisible();
   await page.getByText("Evidence and limits").first().click();
   await expect(page.getByText("Limits:").first()).toBeVisible();
@@ -23,10 +24,9 @@ test("warning example gives a warning with evidence, sample banner and footer", 
   await shot(page, "02-result-warning-1440");
 });
 
-test("records match shows the safety line", async ({ page }) => {
+test("records match example runs in one click and never shows match for sample data", async ({ page }) => {
   await page.goto("/?tier=c");
-  await page.getByRole("button", { name: "A tip whose records match" }).click();
-  await page.getByRole("button", { name: "Check this tip" }).click();
+  await page.getByRole("button", { name: "Run example: A tip with a real NSE share" }).click();
   await expect(page.locator("#verdict-heading")).toHaveText(/Records match|Can't confirm/);
   const label = await page.locator("#verdict-heading").textContent();
   if (label === "Records match") await expect(page.getByText("Records match is not a safety guarantee.").first()).toBeVisible();
@@ -35,8 +35,7 @@ test("records match shows the safety line", async ({ page }) => {
 
 test("nothing checkable gives can't confirm with plain guidance", async ({ page }) => {
   await page.goto("/?tier=c");
-  await page.getByRole("button", { name: "A tip we can't confirm" }).click();
-  await page.getByRole("button", { name: "Check this tip" }).click();
+  await page.getByRole("button", { name: "Run example: A tip we can't confirm" }).click();
   await expect(page.locator("#verdict-heading")).toHaveText("Can't confirm");
 });
 
@@ -57,6 +56,10 @@ test("save, then delete optimistically; saved lookup then says not found", async
   await page.getByText("Save this check for 30 days").click();
   await page.getByRole("button", { name: "Check this tip" }).click();
   await expect(page.getByText("Saved for 30 days")).toBeVisible();
+  // P0-5: cannot dismiss without confirming saved credentials
+  await page.getByRole("button", { name: "Check another tip" }).click();
+  await expect(page.getByText(/Tick "I have saved this"/)).toBeVisible();
+  await expect(page.getByText("Download as .txt")).toBeVisible();
   const codes = page.locator(".token-row code");
   const id = (await codes.nth(0).textContent())!;
   const token = (await codes.nth(1).textContent())!;

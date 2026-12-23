@@ -4,6 +4,7 @@ export function Poster() {
     <div className="poster" aria-hidden="true">
       <div className="poster-grid">{Array.from({ length: 63 }, (_, i) => <i key={i} />)}</div>
       <div className="poster-ring" />
+      <div className="poster-orb" />
     </div>
   );
 }

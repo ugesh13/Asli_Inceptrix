@@ -10,7 +10,7 @@ interface Target {
 
 const TARGETS: Target[] = [
   { id: 1, label: ".wordmark", selector: ".wordmark" },
-  { id: 2, label: ".sample-pill", selector: ".sample-pill" },
+  { id: 2, label: ".source-chip", selector: ".source-chip" },
   { id: 3, label: 'a[href$="/#how"]', selector: '#nav a[href$="/#how"]' },
   { id: 4, label: 'a[href$="saved"]', selector: '#nav a[href$="saved"]' },
   { id: 5, label: '#nav > a[href$="privacy"]', selector: '#nav > a[href$="privacy"][data-link="true"]' },
@@ -101,7 +101,9 @@ async function measureTarget(page: Page, t: Target): Promise<Row> {
         -webkit-text-fill-color: transparent !important;
       }
       .app svg { opacity: 0 !important; }
-      .textarea, .sample-pill { border-color: transparent !important; }
+      /* v3: gradient text paints its fill as a background; strip it so only the real backdrop is measured */
+      .grad-text, .stat-n { background: none !important; }
+      .textarea, .sample-pill, .source-chip { border-color: transparent !important; }
     `,
   });
   const buf = await page.screenshot({ clip: { x, y, width: x2 - x, height: y2 - y } });

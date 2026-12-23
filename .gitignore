@@ -1,0 +1,23 @@
+# Dependencies
+node_modules/
+.venv/
+__pycache__/
+*.py[cod]
+
+# Build & test outputs
+dist/
+test-results/
+playwright-report/
+screenshots/*.png
+
+# Cloudflare local state
+.wrangler/
+asli-cf-worker/.wrangler/
+
+# Secrets & local DB
+.env
+*.env.local
+.dev.vars
+asli-backend/data/asli.db
+asli-backend/data/official/
+asli-cf-worker/data.json

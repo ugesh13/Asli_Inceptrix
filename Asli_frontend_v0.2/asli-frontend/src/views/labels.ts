@@ -19,9 +19,30 @@ export const NEXT_STEP: Record<Verdict, string> = {
 };
 
 export const EXAMPLES = [
-  { label: "A tip with a warning sign", text: "Research Analyst: Kiran Mehta Research INH990000201. Buy NSE: SMPLPOWER. Call 9876543210" },
-  { label: "A tip whose records match", text: "Adviser: Asha Rao Advisory INA990000101 buy #INFY" },
-  { label: "A tip we can't confirm", text: "Guaranteed 40% monthly returns, join now" },
+  {
+    id: "warning",
+    label: "Run example: A tip with a warning sign",
+    labelHi: "उदाहरण चलाएं: चेतावनी संकेत वाली टिप",
+    expected: "Shows: a warning, phone does not match the register",
+    expectedHi: "दिखाता है: चेतावनी, फ़ोन रजिस्टर से मेल नहीं खाता",
+    text: "Research Analyst: Kiran Mehta Research INH990000201. Buy NSE: SMPLPOWER. Call 9876543210",
+  },
+  {
+    id: "match",
+    label: "Run example: A tip with a real NSE share",
+    labelHi: "उदाहरण चलाएं: असली NSE शेयर वाली टिप",
+    expected: "Shows: NSE official match; SEBI sample can't confirm",
+    expectedHi: "दिखाता है: NSE मेल खाता है; SEBI नमूना डेटा पुष्टि नहीं कर सकता",
+    text: "Adviser: Asha Rao Advisory INA990000101 buy #INFY",
+  },
+  {
+    id: "unknown",
+    label: "Run example: A tip we can't confirm",
+    labelHi: "उदाहरण चलाएं: जिसकी पुष्टि नहीं हो सकती",
+    expected: "Shows: can't confirm, nothing checkable",
+    expectedHi: "दिखाता है: पुष्टि नहीं हो सकी, जांचने योग्य कुछ नहीं",
+    text: "Guaranteed 40% monthly returns, join now",
+  },
 ];
 
 export type Lang = "en" | "hi";

@@ -123,3 +123,29 @@ Footer on every view: "Early prototype, not refined. Not legal or investment adv
 - **Animation principles used, and where:** anticipation (the button presses down before the scan starts), slow-in/slow-out (all eased), follow-through (lifted tiles overshoot slightly and settle), arcs (the lens moves on curved Lissajous paths), staging (other tiles dim so the claim tiles lead), snappy timing (DOM feedback 120-240ms), exaggerated feedback only on press (scale .97). Not used: squash and stretch (it would make records look rubbery).
 - **Optimistic UI only where it can't mislead:** deleting a saved check (removed at once, restored with an error if the server refuses), copy buttons. **A verdict is never shown before the server answers.** Duplicate submissions are blocked while a request is in flight.
 - **Removed AI tells:** no arrows on buttons, no dots between words, no eyebrows, no cream, no italic accent word, no sparkles, not everything in a card, no "quiet", no numbered section labels, no pulsing dots, no blurred glows, no serif, no coloured left borders (evidence cards show the outcome with an icon and a coloured word instead), no three-icon-card rows, no pill above the headline (the sample-data pill lives in the header), no "real", no made-up stats, no two-word sentences, no fade-in-on-scroll sections, no dithering.
+
+## 12. v3 "Aurora glass" (19 Dec 2026, user's request: "too boring, make it a 10/10 3D site, use glassmorphism")
+Reason: v2 was a single prompt box with nothing around it, so it read as a beginner page. v3 makes it a
+full landing page that still puts the checker first. **Where v3 conflicts with sections 2, 4, 6 and 10,
+v3 wins.** Everything that protects the task still stands: accessibility floor (section 7), verdict
+words + icons + colour, copy rules (section 8), tiers A/B/C, reduced motion, "a verdict is never shown
+before the server answers".
+
+- **Page structure:** hero (headline, two buttons, 3D orb) → marquee of what is checked → checker
+  (`#checker`, the same form as before) → result → bento features → how it works (scroll-scrubbed camera) →
+  signs of a scam → numbers → FAQ → final call to action → footer. Words for the new sections live in
+  `src/views/landingCopy.ts` (one file to edit); no invented numbers or customers.
+- **Palette addition:** gradient `--grad` (cyan `#5CE1F5` → blue `#6EA8FF` → violet `#B79CFF`) for the primary
+  button, the headline's second line and the stat numbers. Verdict colours are unchanged and still only mean something.
+- **Glass:** `.glass` (panels with text: input dock, result sheet, bento, FAQ, CTA, how-it-works), `.glass-lite`
+  (small decorative chips and marquee). Both keep fill ≥ .6 and a solid `--surface` fallback; the dock has a
+  rotating gradient edge (`.glow-border`). Header turns into an 82% glass bar after 24px.
+- **3D:** `src/scene/hero3d.ts`: glass orb (transmission + iridescence on tier A, plain translucent on tier B), glowing
+  core, wire cage, two rings, three orbiting evidence cards, dust. The orb sits in the hero's empty visual column
+  (measured from `.hero-visual`, so it never goes behind text), rises away on scroll, and returns behind the bottom edge of
+  the final card. It spins faster while checking and turns coral/amber/cyan to match the worst outcome.
+  The old record wall and lens stay as the backdrop.
+- **Interaction:** `src/ui/Fx.tsx`: pointer tilt + cursor sheen on `.tilt` cards, hero chips parallax, scroll reveal,
+  count-up numbers. All off on touch devices and when motion is off (`html.motion-off`).
+- **Aurora:** three blurred colour blobs behind the canvas (`.aurora`), decorative only.
+- Tier C poster gets a CSS orb. Contrast test strips `.grad-text` fills (they are painted as a background).
