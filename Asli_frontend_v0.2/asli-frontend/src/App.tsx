@@ -13,7 +13,11 @@ import { Home } from "./views/Home";
 import { Saved } from "./views/Saved";
 import { Privacy } from "./views/Privacy";
 import { NotFound } from "./views/NotFound";
-import type { Lang } from "./views/labels";
+import { STRINGS, readStoredLang, storeLang, type Lang } from "./i18n";
+import { fmtDate } from "./views/labels";
+import { useFx } from "./ui/Fx";
+import { LANDING } from "./views/landingCopy";
+import type { DatasetView } from "./api/types";
 
 const ROUTES = ["/", "/saved", "/privacy"] as const;
 
@@ -69,8 +73,11 @@ export function App() {
   const [sourcesError, setSourcesError] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [menu, setMenu] = useState(false);
-  const [lang, setLang] = useState<Lang>("en");
+  const [lang, setLang] = useState<Lang>(() => readStoredLang());
+  const t = STRINGS[lang];
+  useEffect(() => { storeLang(lang); }, [lang]);
   const firstVisit = (() => { try { return !sessionStorage.getItem("asli-seen"); } catch { return false; } })();
+  useFx(motion);
   const [preload, setPreload] = useState<"on" | "out" | "off">(firstVisit && motion && tier !== "C" ? "on" : "off");
   const [progress, setProgress] = useState(1 / 3);
 
@@ -114,12 +121,24 @@ export function App() {
   const onReady = useCallback(() => { setProgress(1); window.setTimeout(endPreload, 120); }, [endPreload]);
   const onTier = useCallback((t: Tier) => setTier(t), []);
 
-  const sample = !!(sources && (sources.sebi.is_sample_data || sources.nse.is_sample_data));
   const known = (ROUTES as readonly string[]).includes(path);
-  const navItems: [string, string][] = [["/#how", "How it works"], ["/saved", "Saved check"], ["/privacy", "Privacy"]];
+  const navItems: [string, string][] = [["/#how", t.navHow], ["/saved", t.navSaved], ["/privacy", t.navPrivacy]];
+  const sourceChip = (label: string, ds: DatasetView | undefined) => {
+    if (!ds || !ds.loaded) return null;
+    const kind = ds.kind ?? (ds.is_sample_data ? "sample" : ds.stale ? "stale" : "official");
+    const statusText = kind === "sample" ? t.sourceSample : kind === "stale" ? t.sourceStale : `${t.sourceOfficial}, ${fmtDate(ds.as_of)}`;
+    const content = <><Icon name={kind === "official" ? "match" : "unknown"} />{label}: {statusText}</>;
+    const href = ds.url ?? undefined;
+    return href ? (
+      <a className={`source-chip ${kind}`} href={href} target="_blank" rel="noreferrer">{content}</a>
+    ) : (
+      <span className={`source-chip ${kind}`} role="note">{content}</span>
+    );
+  };
 
   return (
     <>
+      <div className="aurora" aria-hidden="true"><i /><i /><i /></div>
       <SceneHost tier={tier} motion={motion} onTier={onTier} onReady={onReady} />
       {preload !== "off" && (
         <div className={`preloader ${preload === "out" ? "out" : ""}`} aria-hidden="true">
@@ -130,40 +149,69 @@ export function App() {
         </div>
       )}
       <div className="app">
-        <a href="#main" className="sr-only" onFocus={(e) => e.currentTarget.classList.remove("sr-only")} onBlur={(e) => e.currentTarget.classList.add("sr-only")}>Skip to the checker</a>
+        <a href="#main" className="sr-only" onFocus={(e) => e.currentTarget.classList.remove("sr-only")} onBlur={(e) => e.currentTarget.classList.add("sr-only")}>{t.skipLink}</a>
         <header className={`header ${scrolled || menu ? "scrolled" : ""}`}>
           <div className="wrap">
             <a href="/" data-link className="wordmark" aria-label="Asli, home"><Icon name="lens" size={24} />Asli</a>
-            {sample && <span className="sample-pill" role="note"><Icon name="unknown" />Sample data: these are made-up records</span>}
-            <button type="button" className="btn icon-btn menu-btn" aria-expanded={menu} aria-controls="nav" aria-label={menu ? "Close menu" : "Open menu"} onClick={() => setMenu((m) => !m)}>
+            {sources && (
+              <div className="source-chips" aria-label="Data source status">
+                {sourceChip(t.sourceSebiLabel, sources.sebi)}
+                {sourceChip(t.sourceNseLabel, sources.nse)}
+              </div>
+            )}
+            <button type="button" className="btn icon-btn menu-btn" aria-expanded={menu} aria-controls="nav" aria-label={menu ? t.closeMenu : t.openMenu} onClick={() => setMenu((m) => !m)}>
               <Icon name={menu ? "close" : "menu"} />
             </button>
             <nav id="nav" className={`nav ${menu ? "open" : ""}`} aria-label="Main">
               {navItems.map(([href, label]) => (
                 <a key={href} href={href} data-link aria-current={path === href ? "page" : undefined}>{label}</a>
               ))}
-              <button type="button" className="btn btn-text" onClick={() => setLang((l) => (l === "en" ? "hi" : "en"))} title="Switch result language">
+              <a href="/#checker" data-link className="nav-cta">{t.navTry}</a>
+              <button type="button" className="btn btn-text" onClick={() => setLang((l) => (l === "en" ? "hi" : "en"))} title="Switch language">
                 {lang === "en" ? "हिंदी" : "EN"}
               </button>
             </nav>
           </div>
         </header>
-        {sample && <div className="sample-row" role="note"><Icon name="unknown" />Sample data: these are made-up records</div>}
+        {sources && (
+          <div className="sample-row source-chips-mobile" aria-label="Data source status">
+            {sourceChip(t.sourceSebiLabel, sources.sebi)}
+            {sourceChip(t.sourceNseLabel, sources.nse)}
+          </div>
+        )}
         <main id="main">
           {path === "/" && <Home sources={sources} sourcesError={sourcesError} online={online} motion={motion} wide={wide} lang={lang} />}
-          {path === "/saved" && <Saved online={online} />}
-          {path === "/privacy" && <Privacy />}
+          {path === "/saved" && <Saved online={online} lang={lang} />}
+          {path === "/privacy" && <Privacy lang={lang} />}
           {!known && <NotFound />}
         </main>
         <footer className="footer">
           <div className="wrap">
-            <p className="small">Early prototype, not refined. Not legal or investment advice.</p>
-            <p className="small muted">Sources: SEBI and NSE lists, copies loaded by the team (dates shown above).</p>
-            {!systemReducedMotion() && (
-              <button type="button" className="btn btn-text motion-toggle" aria-pressed={!motion} onClick={() => setMotion(!motion)}>
-                {motion ? "Turn motion off" : "Turn motion on"}
-              </button>
-            )}
+            <div className="foot-brand">
+              <a href="/" data-link className="wordmark" aria-label="Asli, home"><Icon name="lens" size={24} />Asli</a>
+              <p>{LANDING.footerBlurb}</p>
+            </div>
+            {LANDING.footerCols.map((c) => (
+              <nav key={c.h} className="foot-col" aria-label={c.h}>
+                <h2>{c.h}</h2>
+                <ul>
+                  {c.links.map(([label, href]) => (
+                    <li key={label}>{href.startsWith("http") ? <a href={href} target="_blank" rel="noreferrer">{label}</a> : <a href={href} data-link>{label}</a>}</li>
+                  ))}
+                </ul>
+              </nav>
+            ))}
+            <div className="foot-base">
+              <div>
+                <p className="small">{t.footerProto}</p>
+                <p className="small muted">{t.footerSources}</p>
+              </div>
+              {!systemReducedMotion() && (
+                <button type="button" className="btn btn-text motion-toggle" aria-pressed={!motion} onClick={() => setMotion(!motion)}>
+                  {motion ? t.motionOff : t.motionOn}
+                </button>
+              )}
+            </div>
           </div>
         </footer>
       </div>

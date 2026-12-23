@@ -16,7 +16,9 @@ test.describe("hero layout never overlaps (prompt section 11)", () => {
       expect(sw).toBeLessThanOrEqual(w);
       if (w === 1440) {
         expect(Math.abs(b.x - 732)).toBeLessThanOrEqual(2);
-        expect(Math.abs(b.y - 136)).toBeLessThanOrEqual(2);
+        // v3: the dock lives in the #checker section below the hero, not inside the hero
+        const hero = (await page.locator(".hero").boundingBox())!;
+        expect(b.y).toBeGreaterThanOrEqual(hero.y + hero.height - 2);
       }
       if (w === 390) { expect(Math.round(b.x)).toBe(16); expect(Math.round(b.x + b.width)).toBe(374); }
     });

@@ -5,6 +5,7 @@ import type { Outcome } from "../api/types";
 import { makeTileTexture, makeWall, TILE_TINT } from "./wall";
 import { makeLens } from "./lens";
 import { makeScan } from "./scan";
+import { makeHero } from "./hero3d";
 
 const OUTCOME_COLOR: Record<Outcome, number> = { match: COLORS.match, warning: COLORS.warning, cant_confirm: COLORS.unknown };
 const DEMO: Outcome[] = ["match", "warning", "cant_confirm"];
@@ -30,6 +31,9 @@ export class Scene {
   private scene = new THREE.Scene();
   private camera: THREE.PerspectiveCamera;
   private wall; private lens; private scan; private texture: THREE.CanvasTexture;
+  private hero;
+  private ctaEl: HTMLElement | null = null;
+  private heroEl: HTMLElement | null = null;
   private lights: THREE.Light[] = [];
   private tier: Exclude<Tier, "C">;
   private opts: SceneOptions;
@@ -91,6 +95,9 @@ export class Scene {
     this.scan = makeScan();
     this.scene.add(this.scan.mesh);
     this.liftGeo = new THREE.BoxGeometry(WALL.tile.w, WALL.tile.h, WALL.tile.d);
+    this.hero = makeHero(this.tier, this.renderer);
+    this.hero.group.scale.setScalar(0.001);
+    this.scene.add(this.hero.group, this.hero.dust);
 
     this.resize();
     addEventListener("resize", this.resize);
@@ -120,6 +127,7 @@ export class Scene {
     this.liftGeo.dispose();
     this.wall.geo.dispose(); this.wall.mat.dispose(); this.wall.mesh.dispose();
     this.lens.dispose(); this.scan.dispose(); this.texture.dispose();
+    this.scene.remove(this.hero.group, this.hero.dust); this.hero.dispose();
     this.lights.forEach((l) => l.dispose());
     this.renderer.dispose();
     this.renderer.forceContextLoss();
@@ -243,6 +251,45 @@ export class Scene {
     const lensErr = now < this.errorUntil ? MOTION.error.dimTo : 1;
     this.lensOpacity += (lensIn * lensErr - this.lensOpacity) * damp(0.15, dt);
     this.lens.setOpacity(this.lensOpacity);
+
+    // ---- hero orb (v3): scroll-driven set-piece, back for the final call to action ----
+    {
+      const vh = innerHeight, sY = scrollY, sH = sY / vh;
+      const wideScr = innerWidth >= 1024;
+      // the orb returns to sit behind the bottom edge of the final call-to-action card
+      if (!this.ctaEl || !this.ctaEl.isConnected) this.ctaEl = document.querySelector<HTMLElement>(".final-card");
+      const cr = this.ctaEl ? this.ctaEl.getBoundingClientRect() : null;
+      const ctaP = cr ? clamp01((vh * 0.9 - cr.top) / (vh * 0.5)) : 0;
+      let wgt: number, nx: number, ny: number, sc: number;
+      if (cr && ctaP > 0.02 && sH > 1.2) {
+        wgt = smooth(ctaP); nx = ((cr.left + cr.width / 2) / innerWidth) * 2 - 1; ny = -(((cr.bottom - 6) / vh) * 2 - 1); sc = wideScr ? 0.68 : 0.5;
+      } else {
+        // normal case: sit in the hero's empty visual column, so the orb never goes behind text
+        if (!this.heroEl || !this.heroEl.isConnected) this.heroEl = document.querySelector<HTMLElement>(".hero-visual");
+        const hr = this.heroEl ? this.heroEl.getBoundingClientRect() : null;
+        if (hr && hr.width > 0) {
+          const dist = this.camPos.z - 0.5;
+          const worldPerPx = (2 * dist * Math.tan(THREE.MathUtils.degToRad(CAMERA.fov / 2))) / vh;
+          nx = ((hr.left + hr.width / 2) / innerWidth) * 2 - 1;
+          ny = -(((hr.top + hr.height / 2) / vh) * 2 - 1) + sH * 0.35;
+          sc = Math.min(0.72, Math.max(0.3, (Math.min(hr.width, hr.height) * worldPerPx) / 5.4));
+          wgt = clamp01(1.3 - sH);
+        } else { wgt = 0; nx = 0; ny = 0; sc = 0.5; }
+      }
+      const pop = !this.introDone ? easeOutBack(clamp01((el - 250) / 1000), 1.4) : 1;
+      const g = this.hero.group;
+      const fin = Math.max(0.001, sc * wgt * pop);
+      g.visible = fin > 0.01;
+      if (g.visible) {
+        this.ndcToWorld(nx, ny, this.camPos.z - 0.5, this.v, this.camPos);
+        g.position.copy(this.v);
+        g.scale.setScalar(fin);
+        g.rotation.set(-this.pointer.y * 0.22, this.pointer.x * 0.32, 0);
+        const worst = this.outcomes.includes("warning") ? COLORS.warning : this.outcomes.includes("cant_confirm") ? COLORS.unknown : COLORS.match;
+        this.hero.setMood(this.state === "result" ? worst : COLORS.match, this.state === "loading" ? 4 : this.state === "typing" ? 1.6 : 1);
+        this.hero.update(now, dt, this.pointer, this.camera);
+      }
+    }
 
     // ---- scan line alpha ----
     const scanTarget = this.state === "loading" ? MOTION.M5_scan.alpha
