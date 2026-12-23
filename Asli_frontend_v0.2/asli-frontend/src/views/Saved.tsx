@@ -1,4 +1,4 @@
-import { startTransition, useOptimistic, useState } from "react";
+import { startTransition, useEffect, useOptimistic, useState } from "react";
 import type { StoredCheck } from "../api/types";
 import { AsliError, api, describeError } from "../api/client";
 import { Notice } from "../ui/Notice";
@@ -23,7 +23,8 @@ export function Saved({ online, lang = "en" }: { online: boolean; lang?: Lang })
   const [deleted, setDeleted] = useState(false);
   const [optimisticDeleted, setOptimisticDeleted] = useOptimistic(deleted);
   const [delError, setDelError] = useState<string | null>(null);
-  const [history, setHistory] = useState<SavedEntry[]>(() => loadHistory());
+  const [history, setHistory] = useState<SavedEntry[]>([]);
+  useEffect(() => { setHistory(loadHistory()); }, []); // after mount: the prerendered page has no history
 
   const loadEntry = async (entry: SavedEntry) => {
     setId(entry.check_id);

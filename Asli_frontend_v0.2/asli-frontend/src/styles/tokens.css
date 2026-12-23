@@ -1,48 +1,61 @@
-/* Tokens copied from DESIGN.md (source of truth). Change DESIGN.md first. */
+/* Tokens. DESIGN.md explains the choices; change both together. */
+@font-face {
+  font-family: "Anek Latin";
+  src: url("../fonts/anek-latin.woff2") format("woff2");
+  font-weight: 400 800;
+  font-stretch: 100% 125%;
+  font-display: swap;
+}
+
 :root {
-  --bg: #0a1424;
-  --bg-rgb: 10, 20, 36;
-  --surface: #0e2238;
-  --raised: #13304f;
-  --rule: #2a5680;
-  --control-edge: #4a7baa;
-  --text: #e6eef7;
-  --text-muted: #9cb3ca;
-  --accent: #5ce1f5;
-  --accent-ink: #0a1424;
-  --match: #5ce1f5;
-  --warning: #ff5c6c;
-  --unknown: #f5b63a;
-  --sample: #f5b63a;
+  --bg: #dad5f0;
+  --bg-rgb: 218, 213, 240;
+  --surface: #f3f0fc;
+  --raised: #ffffff;
+  --rule: #b3a9db;
+  --control-edge: #7a6cb8;
+  --text: #1d1447;
+  --text-muted: #51487a;
+  --accent: #3b1fa8;
+  --accent-ink: #ffffff;
+  --cta: #ffb000;
+  --match: #005a78;
+  --warning: #b0102f;
+  --unknown: #7d4700;
+  --sample: #7d4700;
+  --well: rgba(255, 255, 255, 0.62);
+  --hover: rgba(59, 31, 168, 0.1);
 
-  --scrim-alpha: 0.82;
-  --glass-alpha: 0.72;
-  --glass-fill: rgba(14, 34, 56, var(--glass-alpha));
-  --glass-edge: rgba(147, 169, 192, 0.22);
-  --glass-hi: inset 0 1px 0 rgba(230, 238, 247, 0.1);
-  --glass-shadow: 0 24px 48px -24px rgba(0, 0, 0, 0.6);
-  --glass-blur: blur(20px) saturate(140%);
+  --uv: #160a3a;
+  --uv-text: #efeaff;
+  --uv-muted: #c3b8f0;
+  --uv-lime: #c8ff4d;
 
-  --font: "Schibsted Grotesk Variable", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --fs-display: clamp(2.5rem, 5.2vw, 4.75rem);
+  --glass-fill: linear-gradient(135deg, rgba(255, 255, 255, 0.72), rgba(255, 255, 255, 0.46));
+  --glass-edge: rgba(255, 255, 255, 0.85);
+  --glass-hi: inset 0 1px 0 #fff, inset 0 -1px 0 rgba(122, 108, 184, 0.25);
+  --glass-shadow: 0 1px 2px rgba(45, 24, 120, 0.12), 0 28px 60px -28px rgba(45, 24, 120, 0.45);
+  --glass-blur: blur(18px) saturate(160%);
+
+  --font: "Anek Latin", "Nirmala UI", "Noto Sans Devanagari", "Kohinoor Devanagari", system-ui, sans-serif;
+  --fs-display: clamp(3rem, 6vw, 6rem);
   --fs-verdict: clamp(2.25rem, 4.4vw, 4rem);
-  --fs-h2: clamp(1.75rem, 2.6vw, 2.5rem);
+  --fs-h2: clamp(2rem, 3.7vw, 3.5rem);
   --fs-h3: 1.375rem;
   --fs-lead: 1.25rem;
-  --fs-body: 1rem;
-  --fs-small: 0.875rem;
+  --fs-body: 1.0625rem;
+  --fs-small: 0.9375rem;
 
   --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px; --s7: 48px; --s8: 72px; --s9: 112px;
-  --r-control: 8px;
-  --r-panel: 16px;
-  --r-card: 12px;
+  --r-control: 12px;
+  --r-panel: 28px;
+  --r-card: 16px;
   --tap: 48px;
 
   --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
   --margin: 72px;
   --gutter: 24px;
-  --header-h: 72px;
+  --header-h: 88px;
 }
-
 @media (max-width: 1279px) { :root { --margin: 32px; } }
-@media (max-width: 1023px) { :root { --margin: 16px; --gutter: 16px; --header-h: 56px; } }
+@media (max-width: 1023px) { :root { --margin: 16px; --gutter: 16px; --header-h: 72px; --s9: 80px; } }

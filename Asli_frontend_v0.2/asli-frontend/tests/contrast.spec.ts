@@ -9,7 +9,7 @@ interface Target {
 }
 
 const TARGETS: Target[] = [
-  { id: 1, label: ".wordmark", selector: ".wordmark" },
+  { id: 1, label: ".wordmark", selector: ".wordmark > span" },
   { id: 2, label: ".source-chip", selector: ".source-chip" },
   { id: 3, label: 'a[href$="/#how"]', selector: '#nav a[href$="/#how"]' },
   { id: 4, label: 'a[href$="saved"]', selector: '#nav a[href$="saved"]' },

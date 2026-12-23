@@ -73,11 +73,15 @@ def create_app() -> FastAPI:
         if assets_dir.is_dir():
             app.mount("/assets", StaticFiles(directory=assets_dir), name="frontend-assets")
 
-        async def _serve_index():
-            return FileResponse(dist_dir / "index.html")
+        def _page(name: str):
+            # Each route has its own prerendered page; older builds only have index.html.
+            async def serve():
+                f = dist_dir / name
+                return FileResponse(f if f.is_file() else dist_dir / "index.html")
+            return serve
 
-        for spa_route in ("/", "/saved", "/privacy"):
-            app.add_api_route(spa_route, _serve_index, methods=["GET"], include_in_schema=False)
+        for route, name in (("/", "index.html"), ("/saved", "saved.html"), ("/privacy", "privacy.html")):
+            app.add_api_route(route, _page(name), methods=["GET"], include_in_schema=False)
 
         favicon = dist_dir / "favicon.svg"
         if favicon.is_file():

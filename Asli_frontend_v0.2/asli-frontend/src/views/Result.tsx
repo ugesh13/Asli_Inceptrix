@@ -187,12 +187,14 @@ export function Result({ data, headingRef, onAgain, motion, lang = "en", isExamp
         </div>
 
         <aside className="side" aria-label="More about this check">
+          <div className="result-seal" data-stage="result" aria-hidden="true"><i className={`seal-css ${vClass}`}><Icon name={vClass} size={64} /></i></div>
           {data.not_checked.length > 0 && (
             <div className="side-card glass">
               <h2>{t.notCheckedTitle}</h2>
               <ul>{data.not_checked.map((n, i) => <li key={i}>{n}</li>)}</ul>
             </div>
           )}
+          {data.save_failed && <Notice tone="amber" title={t.saveFailedTitle}>{t.saveFailedBody}</Notice>}
           {data.stored && (
             <div className="side-card glass">
               <h2>{optimisticDeleted ? t.savedDeletedTitle : t.savedTitle}</h2>

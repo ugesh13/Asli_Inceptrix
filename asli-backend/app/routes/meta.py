@@ -53,4 +53,5 @@ def sources():
         "nse": {"name": "NSE list of listed equity securities (EQUITY_L.csv)",
                 "official_site": "https://www.nseindia.com", **_ds_view(nse, s.max_data_age_days, "https://www.nseindia.com")},
         "rules": "Fixed rules decide every result. A model, if enabled, only reads screenshots.",
+        "image_reading": s.vision_enabled,
     }

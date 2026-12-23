@@ -1,33 +1,30 @@
-import Lenis from "lenis";
+import type Lenis from "lenis";
 import "lenis/dist/lenis.css";
 import { MOTION } from "../scene/config";
 
 let lenis: Lenis | null = null;
+let wanted = false;
 
-/** autoRaf is true when no scene loop drives it (tier C); otherwise the scene calls tickLenis. */
-export function startLenis(autoRaf: boolean) {
-  if (lenis) return lenis;
-  lenis = new Lenis({
-    autoRaf,
-    lerp: MOTION.M8_lenis.lerp,
-    smoothWheel: true,
-    syncTouch: false,
-    anchors: { offset: MOTION.M8_lenis.anchorOffset },
+/** Smooth wheel scrolling on desktop. Fetched separately so it never delays the page. */
+export async function startLenis() {
+  wanted = true;
+  if (lenis || matchMedia("(pointer: coarse)").matches) return;
+  const { default: L } = await import("lenis");
+  if (!wanted || lenis) return;
+  lenis = new L({
+    autoRaf: true, lerp: MOTION.lenis.lerp, smoothWheel: true, syncTouch: false,
+    anchors: true, // sections carry their own top padding, so no extra offset
     prevent: (node) => node.closest("textarea, [data-lenis-prevent]") !== null,
   });
-  return lenis;
 }
-export function stopLenis() { lenis?.destroy(); lenis = null; }
-export function tickLenis(time: number) { lenis?.raf(time); }
-export function hasLenis() { return lenis !== null; }
+export function stopLenis() { wanted = false; lenis?.destroy(); lenis = null; }
 
-/** Scroll to an element with Lenis if running, else natively (reduced motion = instant). */
+/** Scroll to an element with Lenis if running, else natively (motion off = instant). */
 export function scrollToEl(el: Element, smooth = true) {
-  if (lenis) { lenis.scrollTo(el as HTMLElement, { offset: MOTION.M8_lenis.anchorOffset }); return; }
-  const top = el.getBoundingClientRect().top + window.scrollY + MOTION.M8_lenis.anchorOffset;
-  window.scrollTo({ top, behavior: smooth ? "smooth" : "auto" });
+  if (lenis) { lenis.scrollTo(el as HTMLElement, { duration: 0.8 }); return; }
+  window.scrollTo({ top: el.getBoundingClientRect().top + scrollY - (parseFloat(getComputedStyle(el).scrollMarginTop) || 0), behavior: smooth ? "smooth" : "auto" });
 }
 export function scrollTop() {
-  if (lenis) { lenis.scrollTo(0); return; }
+  if (lenis) { lenis.scrollTo(0, { immediate: true }); return; }
   window.scrollTo({ top: 0 });
 }

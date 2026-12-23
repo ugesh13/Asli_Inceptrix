@@ -8,8 +8,8 @@ Inceptrix 3.0 Round 1 prototype for Indian retail investors. Paste an investment
 
 ## Architecture
 - `asli-backend/`: FastAPI + SQLite (`app/extract.py`, `app/verdict.py`, `app/records.py`, `app/storage.py`, `app/middleware.py`). Also serves the built frontend from `Asli_frontend_v0.2/asli-frontend/dist/`.
-- `Asli_frontend_v0.2/asli-frontend/`: React 19 + Vite 8 + TypeScript + plain CSS + Three.js (`src/scene/` with Tier C poster fallback).
-- `asli-cf-worker/`: Cloudflare Worker + Static Assets deployment mirroring the fixed-rule engine with embedded NSE data.
+- `Asli_frontend_v0.2/asli-frontend/`: React 19 + Vite 8 + TypeScript + plain CSS + Three.js (v4 3D glass-note design: `src/scene/Scene.ts`, `src/views/`, `src/styles/v4.css`; pages are prerendered at build; HTML poster when 3D is off).
+- `asli-cf-worker/`: Cloudflare Worker + Static Assets deployment mirroring the fixed-rule engine (`data.json` is excluded from git; regenerate locally from official CSVs before running `npx wrangler deploy`). Saved checks use a D1 database that Wrangler creates on the first deploy.
 
 ## Data Status & Limitations
 - **NSE equities (`EQUITY_L.csv`):** Official snapshot loaded (**2,658** rows, `as_of: 2026-12-18`, `is_sample_data: false`).
@@ -39,13 +39,14 @@ npm run dev
 3. Click **Run example: A tip we can't confirm** → shows plain guidance for uncheckable promises.
 4. Switch **EN / हिंदी** in the header, download the **Proof Card (PNG)**, or open **How it works** for the scannable 3-step overview.
 
-## Tests
+## Tests & Checks
 ```powershell
 # Backend (59 tests)
 cd asli-backend; .\.venv\Scripts\python.exe -m pytest -q
 
-# Frontend typecheck, build & Playwright (25 tests)
+# Frontend i18n check, typecheck, build & Playwright (25 tests)
 cd Asli_frontend_v0.2\asli-frontend
+node scripts/check-i18n.mjs
 npm run typecheck
 npm run build
 npx playwright test --trace off

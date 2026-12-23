@@ -49,6 +49,8 @@ export interface CheckResponse {
   disclaimer: string;
   extracted_by: "rules" | "vision_model";
   stored: StoredInfo | null;
+  /** true when the person asked to save the check but the server could not */
+  save_failed?: boolean;
 }
 
 export interface ApiErrorBody {
@@ -76,6 +78,8 @@ export interface SourcesResponse {
   sebi: DatasetView & { name: string; official_site: string };
   nse: DatasetView & { name: string; official_site: string };
   rules: string;
+  /** false when this server cannot read screenshots, so the UI can say so before an upload */
+  image_reading?: boolean;
 }
 
 export interface StoredCheck {

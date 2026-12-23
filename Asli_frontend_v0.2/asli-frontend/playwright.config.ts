@@ -14,7 +14,10 @@ export default defineConfig({
         (process.platform === "win32"
           ? "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe"
           : "/usr/bin/google-chrome"),
-      args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"],
+      // Windows: the real graphics chip, so the 3D is tested as people see it. Elsewhere (CI): software.
+      args: process.platform === "win32"
+        ? ["--enable-gpu", "--use-angle=d3d11", "--ignore-gpu-blocklist"]
+        : ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"],
     },
   },
 });

@@ -329,7 +329,7 @@ function decide(claims) {
 
   const data_notice =
     DATA.sebi_is_sample || DATA.nse_is_sample
-      ? "SAMPLE DATA: SEBI register on this server is a small, made-up sample list. NSE listed equities are real official data (2,658 symbols)."
+      ? "SAMPLE DATA: SEBI register on this server is a small, made-up sample list. NSE listed equities are real official data."
       : null;
 
   return {
@@ -347,6 +347,57 @@ function decide(claims) {
   };
 }
 
+// ---------- Saved checks (D1). Same rules as asli-backend/app/storage.py ----------
+const RETENTION_DAYS = 30;
+const UUID4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const sha256 = async (s) =>
+  [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)))].map((b) => b.toString(16).padStart(2, "0")).join("");
+let tableReady = false;
+async function ensureTable(db) {
+  if (tableReady) return;
+  await db.prepare(
+    "CREATE TABLE IF NOT EXISTS stored_checks (id TEXT PRIMARY KEY, token_hash TEXT NOT NULL, created_at TEXT NOT NULL, expires_at TEXT NOT NULL, result_json TEXT NOT NULL)",
+  ).run();
+  tableReady = true;
+}
+
+/** Keeps the verdict, outcomes and public identifiers only. The message and contact details are dropped. */
+async function storeCheck(db, resp) {
+  await ensureTable(db);
+  const id = crypto.randomUUID();
+  const token = btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32)))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  const now = new Date();
+  const expires = new Date(now.getTime() + RETENTION_DAYS * 86400e3).toISOString();
+  const kept = {
+    verdict: resp.verdict,
+    results: resp.results.map((x) => ({
+      claim_type: x.claim_type,
+      claimed: x.claim_type === "contact_details" ? "[contact details]" : x.claimed,
+      outcome: x.outcome,
+      reason_code: x.reason_code,
+    })),
+    extracted_by: resp.extracted_by,
+  };
+  await db.prepare("INSERT INTO stored_checks (id, token_hash, created_at, expires_at, result_json) VALUES (?,?,?,?,?)")
+    .bind(id, await sha256(token), now.toISOString(), expires, JSON.stringify(kept)).run();
+  return { check_id: id, access_token: token, expires_at: expires, note: "Save this token: it is shown once and is the only way to see or delete this record." };
+}
+
+async function savedCheck(request, db, id) {
+  const token = request.headers.get("x-access-token") || "";
+  if (!db || !UUID4.test(id) || !token || token.length > 100) return null;
+  await ensureTable(db);
+  // The token hash is part of the query, so "no such id" and "wrong token" look the same.
+  const args = [id.toLowerCase(), await sha256(token), new Date().toISOString()];
+  const where = "WHERE id = ? AND token_hash = ? AND expires_at > ?";
+  if (request.method === "DELETE") {
+    const out = await db.prepare(`DELETE FROM stored_checks ${where}`).bind(...args).run();
+    return out.meta.changes ? { deleted: true } : null;
+  }
+  const row = await db.prepare(`SELECT * FROM stored_checks ${where}`).bind(...args).first();
+  return row && { check_id: row.id, created_at: row.created_at, expires_at: row.expires_at, stored: JSON.parse(row.result_json) };
+}
+
 function jsonResp(body, status = 200, extraHeaders = {}) {
   return new Response(JSON.stringify(body), {
     status,
@@ -360,6 +411,12 @@ export default {
     const path = url.pathname;
     const rid = crypto.randomUUID().replace(/-/g, "").slice(0, 16);
     const h = { "x-request-id": rid };
+    const fail = (status, code, message, extra = {}) => jsonResp({ error: { status, code, message, request_id: rid } }, status, { ...h, ...extra });
+
+    if (env.LIMITER && (path === "/v1/check" || path.startsWith("/v1/checks/"))) {
+      const { success } = await env.LIMITER.limit({ key: request.headers.get("cf-connecting-ip") || "local" });
+      if (!success) return fail(429, "rate_limited", "Too many checks in a short time. Wait a minute and try again.", { "retry-after": "60" });
+    }
 
     if (path === "/health" && request.method === "GET") {
       return jsonResp(
@@ -404,9 +461,10 @@ export default {
             stale: false,
           },
           rules: "Fixed rules decide every result. A model, if enabled, only reads screenshots.",
+          image_reading: false,
         },
         200,
-        h,
+        { ...h, "cache-control": "public, max-age=300" },
       );
     }
 
@@ -425,7 +483,16 @@ export default {
           h,
         );
       }
-      return jsonResp(decide(extractClaims(text)), 200, h);
+      const result = decide(extractClaims(text));
+      if (body.store_with_consent === true) {
+        try {
+          result.stored = await storeCheck(env.DB, result);
+        } catch (e) {
+          console.error("store_failed", e?.name);
+          result.save_failed = true; // the check itself still stands; the page says it was not saved
+        }
+      }
+      return jsonResp(result, 200, h);
     }
 
     if (path === "/v1/check/image" && request.method === "POST") {
@@ -443,9 +510,16 @@ export default {
       );
     }
 
-    if (path.startsWith("/v1/checks/")) {
-      return jsonResp({ error: { status: 404, code: "not_found", message: "Not found.", request_id: rid } }, 404, h);
+    if (path.startsWith("/v1/checks/") && (request.method === "GET" || request.method === "DELETE")) {
+      try {
+        const out = await savedCheck(request, env.DB, path.slice("/v1/checks/".length));
+        return out ? jsonResp(out, 200, h) : fail(404, "not_found", "Not found.");
+      } catch (e) {
+        console.error("saved_check_failed", e?.name);
+        return fail(503, "storage_unavailable", "Saved checks can't be reached right now. Try again shortly.");
+      }
     }
+    if (path.startsWith("/v1/")) return fail(404, "not_found", "Not found.");
 
     // Serve static SPA assets with WEB_CSP
     const assetRes = await env.ASSETS.fetch(request);
@@ -455,5 +529,11 @@ export default {
     outHeaders.set("referrer-policy", "no-referrer");
     outHeaders.set("content-security-policy", WEB_CSP);
     return new Response(assetRes.body, { status: assetRes.status, statusText: assetRes.statusText, headers: outHeaders });
+  },
+
+  /** Daily: deletes saved checks that have passed their 30 days. */
+  async scheduled(_event, env) {
+    await ensureTable(env.DB);
+    await env.DB.prepare("DELETE FROM stored_checks WHERE expires_at <= ?").bind(new Date().toISOString()).run();
   },
 };

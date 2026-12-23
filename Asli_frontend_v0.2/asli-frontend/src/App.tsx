@@ -1,216 +1,136 @@
 import { useCallback, useEffect, useState } from "react";
-import type { SourcesResponse } from "./api/types";
+import type { DatasetView, SourcesResponse } from "./api/types";
 import { api } from "./api/client";
 import type { Tier } from "./scene/config";
-import { MOTION } from "./scene/config";
 import { pickTier } from "./scene/tier";
 import { SceneHost } from "./scene/SceneHost";
-import { sceneBus } from "./scene/bus";
-import { setMotion, systemReducedMotion, useMotionAllowed } from "./motion/prefs";
-import { scrollTop } from "./motion/lenis";
+import { motionAllowed, setMotion, systemReducedMotion, useMotionAllowed } from "./motion/prefs";
+import { scrollToEl, scrollTop } from "./motion/lenis";
 import { Icon } from "./ui/Icon";
+import { useFx } from "./ui/Fx";
 import { Home } from "./views/Home";
 import { Saved } from "./views/Saved";
 import { Privacy } from "./views/Privacy";
 import { NotFound } from "./views/NotFound";
-import { STRINGS, readStoredLang, storeLang, type Lang } from "./i18n";
 import { fmtDate } from "./views/labels";
-import { useFx } from "./ui/Fx";
 import { LANDING } from "./views/landingCopy";
-import type { DatasetView } from "./api/types";
+import { STRINGS, type Lang } from "./i18n";
+import { navigate, setLang, useLang, useOnline, usePath, useTall } from "./env";
 
-const ROUTES = ["/", "/saved", "/privacy"] as const;
-
-function usePath() {
-  const [path, setPath] = useState(location.pathname);
+/** Same-site links change the page without a reload; #hash links scroll to their section. */
+function useLinks() {
   useEffect(() => {
-    const onPop = () => setPath(location.pathname);
     const onClick = (e: MouseEvent) => {
       const a = (e.target as HTMLElement).closest<HTMLAnchorElement>("a[data-link]");
       if (!a || e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
       const url = new URL(a.href);
       if (url.origin !== location.origin) return;
       e.preventDefault();
-      if (url.pathname !== location.pathname) history.pushState(null, "", url.pathname + url.hash);
-      setPath(url.pathname);
-      if (url.hash) document.querySelector(url.hash)?.scrollIntoView(); else scrollTop();
+      const moved = url.pathname !== location.pathname;
+      if (moved || url.hash !== location.hash) navigate(url.pathname + url.search + url.hash);
+      // after a page change React needs a frame to draw the section we are scrolling to
+      const go = () => { const el = url.hash && document.querySelector(url.hash); if (el) scrollToEl(el); else scrollTop(); };
+      if (moved) requestAnimationFrame(() => requestAnimationFrame(go)); else go();
     };
-    addEventListener("popstate", onPop);
     document.addEventListener("click", onClick);
-    return () => { removeEventListener("popstate", onPop); document.removeEventListener("click", onClick); };
+    return () => document.removeEventListener("click", onClick);
   }, []);
-  return path;
 }
 
-function useOnline() {
-  const [online, setOnline] = useState(navigator.onLine);
-  useEffect(() => {
-    const on = () => setOnline(true), off = () => setOnline(false);
-    addEventListener("online", on); addEventListener("offline", off);
-    return () => { removeEventListener("online", on); removeEventListener("offline", off); };
-  }, []);
-  return online;
+/** Which list, how old, and whether it is made-up sample data. Always visible near the top. */
+export function SourceChips({ sources, failed, lang }: { sources: SourcesResponse | null; failed: boolean; lang: Lang }) {
+  const t = STRINGS[lang];
+  const chip = (label: string, ds: DatasetView | undefined) => {
+    const kind = !ds?.loaded ? "loading" : ds.kind ?? (ds.is_sample_data ? "sample" : ds.stale ? "stale" : "official");
+    const status = kind === "loading" ? (failed ? t.sourceUnknown : t.sourceLoading) : kind === "sample" ? t.sourceSample : kind === "stale" ? t.sourceStale : `${t.sourceOfficial}, ${fmtDate(ds!.as_of)}`;
+    const body = <><Icon name={kind === "official" ? "match" : "unknown"} />{label}: {status}</>;
+    return ds?.url ? <a className={`source-chip ${kind}`} href={ds.url} target="_blank" rel="noreferrer">{body}</a> : <span className={`source-chip ${kind}`}>{body}</span>;
+  };
+  return <ul className="sources-line" aria-label={t.sourcesAria}><li>{chip(t.sourceSebiLabel, sources?.sebi)}</li><li>{chip(t.sourceNseLabel, sources?.nse)}</li></ul>;
 }
 
-function useWide() {
-  const [wide, setWide] = useState(() => matchMedia("(min-width: 1024px)").matches);
-  useEffect(() => {
-    const mq = matchMedia("(min-width: 1024px)");
-    const f = () => setWide(mq.matches);
-    mq.addEventListener("change", f);
-    return () => mq.removeEventListener("change", f);
-  }, []);
-  return wide;
-}
-
-export function App() {
-  const path = usePath();
+export function App({ ssrPath }: { ssrPath: string }) {
+  const path = usePath(ssrPath);
   const online = useOnline();
   const motion = useMotionAllowed();
-  const wide = useWide();
-  const [tier, setTier] = useState<Tier>(() => pickTier(motion));
+  const tall = useTall();
+  const lang = useLang();
+  const t = STRINGS[lang], L = LANDING[lang];
+  const [tier, setTier] = useState<Tier>("C"); // decided after mount; the HTML poster shows until then
+  const [canToggle, setCanToggle] = useState(true);
   const [sources, setSources] = useState<SourcesResponse | null>(null);
   const [sourcesError, setSourcesError] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [menu, setMenu] = useState(false);
-  const [lang, setLang] = useState<Lang>(() => readStoredLang());
-  const t = STRINGS[lang];
-  useEffect(() => { storeLang(lang); }, [lang]);
-  const firstVisit = (() => { try { return !sessionStorage.getItem("asli-seen"); } catch { return false; } })();
+  useLinks();
   useFx(motion);
-  const [preload, setPreload] = useState<"on" | "out" | "off">(firstVisit && motion && tier !== "C" ? "on" : "off");
-  const [progress, setProgress] = useState(1 / 3);
 
-  useEffect(() => { setTier(pickTier(motion)); }, [motion]);
+  useEffect(() => { setTier(pickTier(motionAllowed())); setCanToggle(!systemReducedMotion()); }, [motion]);
+  const onTier = useCallback((x: Tier) => setTier(x), []);
 
-  // Sources: which lists, how old, sample or not. Retried when the connection comes back.
   useEffect(() => {
     if (!online) return;
     const ctl = new AbortController();
-    api.sources(ctl.signal).then((s) => { setSources(s); setSourcesError(false); }).catch(() => setSourcesError(true));
+    api.sources(ctl.signal).then((s) => { setSources(s); setSourcesError(false); }).catch(() => { if (!ctl.signal.aborted) setSourcesError(true); });
     return () => ctl.abort();
   }, [online]);
 
   useEffect(() => {
     const f = () => setScrolled(scrollY > 24);
-    f();
-    addEventListener("scroll", f, { passive: true });
+    f(); addEventListener("scroll", f, { passive: true });
     return () => removeEventListener("scroll", f);
   }, []);
 
-  useEffect(() => { setMenu(false); sceneBus.set({ dim: path === "/" ? 1 : 0.3 }); }, [path]);
-
-  // Preloader (M9): real progress, hard cap 900ms, first visit per session only, any key or click skips it.
-  const endPreload = useCallback(() => {
-    setPreload((p) => (p === "on" ? "out" : p));
-    try { sessionStorage.setItem("asli-seen", "1"); } catch { /* private mode */ }
-  }, []);
   useEffect(() => {
-    if (preload !== "on") return;
-    document.fonts?.ready.then(() => setProgress((p) => Math.max(p, 2 / 3)));
-    const cap = window.setTimeout(endPreload, MOTION.M9_preloader.capMs);
-    const skip = () => endPreload();
-    addEventListener("keydown", skip); addEventListener("pointerdown", skip);
-    return () => { clearTimeout(cap); removeEventListener("keydown", skip); removeEventListener("pointerdown", skip); };
-  }, [preload, endPreload]);
+    setMenu(false);
+    document.title = path === "/saved" ? "Saved check | Asli" : path === "/privacy" ? "Privacy | Asli" : path === "/" ? "Asli: check the tip before you pay" : "Page not found | Asli";
+  }, [path]);
   useEffect(() => {
-    if (preload !== "out") return;
-    const t = window.setTimeout(() => setPreload("off"), MOTION.M9_preloader.fadeMs);
-    return () => clearTimeout(t);
-  }, [preload]);
-  const onReady = useCallback(() => { setProgress(1); window.setTimeout(endPreload, 120); }, [endPreload]);
-  const onTier = useCallback((t: Tier) => setTier(t), []);
+    if (!menu) return;
+    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") setMenu(false); };
+    addEventListener("keydown", esc);
+    return () => removeEventListener("keydown", esc);
+  }, [menu]);
 
-  const known = (ROUTES as readonly string[]).includes(path);
-  const navItems: [string, string][] = [["/#how", t.navHow], ["/saved", t.navSaved], ["/privacy", t.navPrivacy]];
-  const sourceChip = (label: string, ds: DatasetView | undefined) => {
-    if (!ds || !ds.loaded) return null;
-    const kind = ds.kind ?? (ds.is_sample_data ? "sample" : ds.stale ? "stale" : "official");
-    const statusText = kind === "sample" ? t.sourceSample : kind === "stale" ? t.sourceStale : `${t.sourceOfficial}, ${fmtDate(ds.as_of)}`;
-    const content = <><Icon name={kind === "official" ? "match" : "unknown"} />{label}: {statusText}</>;
-    const href = ds.url ?? undefined;
-    return href ? (
-      <a className={`source-chip ${kind}`} href={href} target="_blank" rel="noreferrer">{content}</a>
-    ) : (
-      <span className={`source-chip ${kind}`} role="note">{content}</span>
-    );
-  };
-
+  const nav: [string, string][] = [["/#how", t.navHow], ["/saved", t.navSaved], ["/privacy", t.navPrivacy]];
   return (
     <>
-      <div className="aurora" aria-hidden="true"><i /><i /><i /></div>
-      <SceneHost tier={tier} motion={motion} onTier={onTier} onReady={onReady} />
-      {preload !== "off" && (
-        <div className={`preloader ${preload === "out" ? "out" : ""}`} aria-hidden="true">
-          <div className="pl-inner">
-            <div className="pl-mark"><Icon name="lens" size={28} />Asli</div>
-            <div className="progress"><span style={{ transform: `scaleX(${progress})` }} /></div>
-          </div>
-        </div>
-      )}
+      {path === "/" && <SceneHost tier={tier} motion={motion} onTier={onTier} />}
       <div className="app">
-        <a href="#main" className="sr-only" onFocus={(e) => e.currentTarget.classList.remove("sr-only")} onBlur={(e) => e.currentTarget.classList.add("sr-only")}>{t.skipLink}</a>
+        <a href="#main" className="skip">{t.skipLink}</a>
         <header className={`header ${scrolled || menu ? "scrolled" : ""}`}>
-          <div className="wrap">
-            <a href="/" data-link className="wordmark" aria-label="Asli, home"><Icon name="lens" size={24} />Asli</a>
-            {sources && (
-              <div className="source-chips" aria-label="Data source status">
-                {sourceChip(t.sourceSebiLabel, sources.sebi)}
-                {sourceChip(t.sourceNseLabel, sources.nse)}
-              </div>
-            )}
+          <div className="bar">
+            <a href="/" data-link className="wordmark" aria-label="Asli, home"><img src="/favicon.svg" width="30" height="30" alt="" /><span>Asli</span></a>
             <button type="button" className="btn icon-btn menu-btn" aria-expanded={menu} aria-controls="nav" aria-label={menu ? t.closeMenu : t.openMenu} onClick={() => setMenu((m) => !m)}>
               <Icon name={menu ? "close" : "menu"} />
             </button>
             <nav id="nav" className={`nav ${menu ? "open" : ""}`} aria-label="Main">
-              {navItems.map(([href, label]) => (
-                <a key={href} href={href} data-link aria-current={path === href ? "page" : undefined}>{label}</a>
-              ))}
-              <a href="/#checker" data-link className="nav-cta">{t.navTry}</a>
-              <button type="button" className="btn btn-text" onClick={() => setLang((l) => (l === "en" ? "hi" : "en"))} title="Switch language">
-                {lang === "en" ? "हिंदी" : "EN"}
-              </button>
+              {nav.map(([href, label]) => <a key={href} href={href} data-link onClick={() => setMenu(false)} aria-current={path === href ? "page" : undefined}>{label}</a>)}
+              <button type="button" className="btn btn-text" lang={lang === "en" ? "hi" : "en"} onClick={() => setLang(lang === "en" ? "hi" : "en")}>{lang === "en" ? "हिंदी" : "English"}</button>
+              <a href="/#checker" data-link className="nav-cta" onClick={() => setMenu(false)}>{L.ctaCheck}</a>
             </nav>
           </div>
         </header>
-        {sources && (
-          <div className="sample-row source-chips-mobile" aria-label="Data source status">
-            {sourceChip(t.sourceSebiLabel, sources.sebi)}
-            {sourceChip(t.sourceNseLabel, sources.nse)}
-          </div>
-        )}
-        <main id="main">
-          {path === "/" && <Home sources={sources} sourcesError={sourcesError} online={online} motion={motion} wide={wide} lang={lang} />}
-          {path === "/saved" && <Saved online={online} lang={lang} />}
-          {path === "/privacy" && <Privacy lang={lang} />}
-          {!known && <NotFound />}
+        <main id="main" tabIndex={-1}>
+          {path === "/" ? <Home sources={sources} sourcesError={sourcesError} online={online} motion={motion} scrub={motion && tall} lang={lang} />
+            : path === "/saved" ? <Saved online={online} lang={lang} />
+            : path === "/privacy" ? <Privacy lang={lang} /> : <NotFound />}
         </main>
         <footer className="footer">
           <div className="wrap">
             <div className="foot-brand">
-              <a href="/" data-link className="wordmark" aria-label="Asli, home"><Icon name="lens" size={24} />Asli</a>
-              <p>{LANDING.footerBlurb}</p>
+              <a href="/" data-link className="wordmark" aria-label="Asli, home"><img src="/favicon.svg" width="30" height="30" alt="" /><span>Asli</span></a>
+              <p>{L.footerBlurb}</p>
             </div>
-            {LANDING.footerCols.map((c) => (
+            {L.footerCols.map((c) => (
               <nav key={c.h} className="foot-col" aria-label={c.h}>
                 <h2>{c.h}</h2>
-                <ul>
-                  {c.links.map(([label, href]) => (
-                    <li key={label}>{href.startsWith("http") ? <a href={href} target="_blank" rel="noreferrer">{label}</a> : <a href={href} data-link>{label}</a>}</li>
-                  ))}
-                </ul>
+                <ul>{c.links.map(([label, href]) => <li key={label}>{href.startsWith("http") ? <a href={href} target="_blank" rel="noreferrer">{label}</a> : <a href={href} data-link>{label}</a>}</li>)}</ul>
               </nav>
             ))}
             <div className="foot-base">
-              <div>
-                <p className="small">{t.footerProto}</p>
-                <p className="small muted">{t.footerSources}</p>
-              </div>
-              {!systemReducedMotion() && (
-                <button type="button" className="btn btn-text motion-toggle" aria-pressed={!motion} onClick={() => setMotion(!motion)}>
-                  {motion ? t.motionOff : t.motionOn}
-                </button>
-              )}
+              <div><p className="small">{t.footerProto}</p><p className="small muted">{t.footerSources}</p></div>
+              {canToggle && <button type="button" className="btn btn-text motion-toggle" aria-pressed={!motion} onClick={() => setMotion(!motion)}>{motion ? t.motionOff : t.motionOn}</button>}
             </div>
           </div>
         </footer>

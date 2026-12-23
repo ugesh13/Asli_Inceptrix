@@ -253,8 +253,9 @@ def decide(ctx: Ctx, claims: Claims, extracted_by: str = "rules") -> CheckRespon
     notice = None
     if any(r.evidence and r.evidence.is_sample_data for r in results) or \
             (ctx.sebi and ctx.sebi.is_sample) or (ctx.nse and ctx.nse.is_sample):
-        notice = ("SAMPLE DATA: this server is using a small, made-up sample list, not the real SEBI or "
-                  "NSE records. Results are for testing the prototype only.")
+        made_up = [n for n, ds in (("SEBI register", ctx.sebi), ("NSE share list", ctx.nse)) if ds and ds.is_sample]
+        notice = (f"SAMPLE DATA: the {' and '.join(made_up) or 'list'} on this server is a small, made-up sample, "
+                  "not the real records. Results are for testing the prototype only.")
 
     return CheckResponse(verdict=verdict, verdict_label=VERDICT_LABEL[verdict], summary=summary,
                          results=results, contradictions=contradictions, upi_signals=upi_signals,

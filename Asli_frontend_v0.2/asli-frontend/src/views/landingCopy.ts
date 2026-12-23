@@ -1,73 +1,118 @@
+import type { Lang } from "../i18n";
+
 /**
- * All words on the new landing sections live here so the team can replace them in one place.
- * Everything below is true to what Asli does today (no invented numbers or customers).
- * Hindi falls back to English for these sections until the team supplies translations.
+ * Words for the landing sections, English and Hindi. Everything here is true of what Asli does today:
+ * no invented numbers, customers or claims (PRODUCT.md). Hindi needs a native speaker's review.
  */
-export const LANDING = {
-  heroKicker: "Built for the moment before you pay",
-  heroTitleA: "Check the tip",
-  heroTitleB: "before you pay.",
-  heroLead: "Paste a message or upload a screenshot. Asli checks each claim against copies of the SEBI register and NSE's list of shares, then shows you the evidence, line by line.",
-  ctaPrimary: "Start a check",
-  ctaSecondary: "See how it works",
-  floatCards: [
-    { tone: "match", title: "SEBI registration no.", word: "Records match", meta: "INH990000201" },
-    { tone: "warning", title: "Phone number", word: "Warning sign", meta: "Not the one on record" },
-    { tone: "unknown", title: "Share named in tip", word: "Can't confirm", meta: "Not on the NSE list" },
-  ] as const,
-  marquee: ["SEBI register", "NSE equities", "Registration numbers", "Phone numbers", "UPI IDs", "Email addresses", "Links", "Share names", "Adviser names"],
+interface Copy {
+  heroA: string; heroB: string; ctaCheck: string; ctaHow: string;
+  checkerTitle: string; checkerLead: string; examplesTitle: string; screenshotsOff: string;
+  ledgerTitle: string; ledgerLead: string; ledgerHead: [string, string, string]; ledger: { claim: string; list: string; get: string }[];
+  flagsTitle: string; flagsLead: string; flagsHint: string; tipFrom: string;
+  /** The sample message. `flag` marks a phrase that can be opened. */
+  tip: { text: string; flag?: number }[]; flags: { h: string; p: string }[];
+  faqTitle: string; faq: { q: string; a: string }[];
+  ctaTitle: string; ctaLead: string;
+  footerBlurb: string; footerCols: { h: string; links: [string, string][] }[];
+}
 
-  checkerTitle: "Paste it. Get the evidence.",
-  checkerLead: "Works with a forwarded WhatsApp or Telegram message, or a screenshot of one. No account needed.",
-  checkerPoints: [
-    { h: "Registration numbers", p: "Matched to the SEBI register, with the record shown." },
-    { h: "Shares", p: "Looked up in NSE's list of listed companies." },
-    { h: "Contact details", p: "Phones, emails, UPI IDs and links compared with each other and the record." },
-  ],
+const SEBI = "https://www.sebi.gov.in/", NSE = "https://www.nseindia.com/";
 
-  featuresTitle: "Every claim gets its own record.",
-  featuresLead: "No score, no guesswork. For each claim in the tip, you see what we found, where, and how old our copy is.",
-  features: [
-    { id: "sebi", size: "wide", h: "SEBI registration check", p: "We match the registration number and the name against our copy of SEBI's register, and show the fields from the record itself.", viz: "sebi" },
-    { id: "nse", size: "tall", h: "NSE share lookup", p: "Is the share real and listed? We check the symbol against NSE's list.", viz: "nse" },
-    { id: "cross", size: "std", h: "Spots contradictions", p: "If the phone in the message isn't the one on the adviser's record, we flag the mismatch.", viz: "cross" },
-    { id: "shot", size: "std", h: "Reads screenshots", p: "A model only copies the text out of the image. Fixed rules decide the result.", viz: "shot" },
-    { id: "priv", size: "std", h: "Private by default", p: "Nothing is saved unless you tick the box. Then it is deleted after 30 days.", viz: "priv" },
-    { id: "lang", size: "wide", h: "English and हिंदी", p: "Switch language any time from the menu. The checker, results and privacy notes are all translated.", viz: "lang" },
-  ] as const,
-
-  flagsTitle: "Signs a tip is worth a second look.",
-  flagsLead: "A warning is a reason to stop and verify, not proof of fraud.",
-  flags: [
-    { h: "Guaranteed returns", p: "No adviser can promise a profit. Be wary of fixed or \"sure-shot\" numbers." },
-    { h: "Unregistered adviser", p: "Investment advisers in India must hold a SEBI registration. Ask for the number." },
-    { h: "Pay a personal UPI ID", p: "Fees to a person's own UPI ID, not a business account, are a red flag." },
-    { h: "Pressure to act today", p: "\"Last slots\" and countdowns are meant to stop you from checking first." },
-  ],
-
-  stats: [
-    { n: 2, suffix: "", label: "official lists checked", sub: "SEBI register and NSE equities" },
-    { n: 4, suffix: "", label: "kinds of claim understood", sub: "registration, name, share, contact" },
-    { n: 30, suffix: " days", label: "longest we keep a check", sub: "only if you tick the box" },
-    { n: 0, suffix: "", label: "accounts to create", sub: "no sign-up, no cookies" },
-  ],
-
-  faqTitle: "Questions, answered plainly.",
-  faq: [
-    { q: "Does \"Records match\" mean the tip is safe?", a: "No. It means the details match an official record. Scammers copy real advisers' names and numbers, so always contact the adviser using the phone or email in SEBI's record, not the one in the message." },
-    { q: "What do you do with my message?", a: "Our server reads it, checks it, sends the result back and forgets it. We only keep a result if you choose the option to save it, and then only for 30 days." },
-    { q: "Where does the data come from?", a: "Copies of SEBI's register of advisers and NSE's list of shares, loaded by our team. The date of each copy is shown at the top of the page and on every result." },
-    { q: "Is this investment advice?", a: "No. Asli is an early prototype that compares claims with public lists. It is not legal or investment advice and it never tells you to buy or sell." },
-    { q: "Why do you say \"Can't confirm\" sometimes?", a: "When a list doesn't contain what we need, or our copy is a sample, we say so rather than guess." },
-  ],
-
-  ctaTitle: "Five seconds now can save you a lot later.",
-  ctaLead: "Got a tip in a group chat? Check it before any money moves.",
-  ctaButton: "Check a tip now",
-
-  footerCols: [
-    { h: "Product", links: [["How it works", "/#how"], ["Check a tip", "/#checker"], ["Saved check", "/saved"]] },
-    { h: "Trust", links: [["Privacy", "/privacy"], ["SEBI register", "https://www.sebi.gov.in/"], ["NSE India", "https://www.nseindia.com/"]] },
-  ] as const,
-  footerBlurb: "Asli compares investment tips with official lists and shows the evidence. An early prototype built for Inceptrix 3.0.",
+export const LANDING: Record<Lang, Copy> = {
+  en: {
+    heroA: "Check the tip", heroB: "before you pay",
+    ctaCheck: "Check a tip",
+    ctaHow: "See how it works",
+    checkerTitle: "Paste the message. See what holds up.",
+    checkerLead: "Any forwarded WhatsApp or Telegram tip works. No account needed.",
+    examplesTitle: "No tip handy? Try one of these",
+    screenshotsOff: "Reading screenshots is switched off on this site right now. Copy the text from the message and paste it instead.",
+    ledgerTitle: "Every claim is checked against a list",
+    ledgerLead: "You never get a score. You get each claim, what we compared it with, and what we found.",
+    ledgerHead: ["In the message", "Compared with", "What you see"],
+    ledger: [
+      { claim: "SEBI registration number", list: "Our copy of SEBI's register", get: "The name, status and expiry date on that number" },
+      { claim: "Adviser or analyst name", list: "The name on that registration", get: "Whether the number belongs to someone else" },
+      { claim: "Phone, email or website", list: "The contact details on that record", get: "A warning if the message uses different ones" },
+      { claim: "Share symbol", list: "NSE's list of shares", get: "The company behind it, or that it isn't listed" },
+    ],
+    flagsTitle: "Read it like someone who has seen it before",
+    flagsLead: "This is a made-up tip with four common warning signs in it.",
+    flagsHint: "Choose a highlighted phrase",
+    tipFrom: "Stock Winners VIP, sample message",
+    tip: [
+      { text: "Dear member, our expert has a " }, { text: "guaranteed 40% return", flag: 0 }, { text: " this month. " },
+      { text: "SEBI number shared after joining", flag: 1 }, { text: ". Pay ₹4,999 to " }, { text: "rahul.k77@okbank", flag: 2 }, { text: ". " },
+      { text: "Only 3 seats left, closing at 6 pm", flag: 3 }, { text: "." },
+    ],
+    flags: [
+      { h: "Nobody can guarantee a return", p: "SEBI-registered advisers are not allowed to promise profits. A fixed number is a reason to stop." },
+      { h: "The number should come first", p: "Investment advisers in India must hold a SEBI registration. Ask for it before you pay, then check it." },
+      { h: "A personal UPI ID", p: "The money goes to a person, not a firm. Compare the payee name in your UPI app with the name on the register." },
+      { h: "Pressure to act now", p: "Countdowns and last seats are there to stop you from checking. Take the time anyway." },
+    ],
+    faqTitle: "Before you rely on it",
+    faq: [
+      { q: "Does \"Records match\" mean the tip is safe?", a: "No. It means the details match a record. Scammers copy real advisers' names and numbers, so always contact the adviser using the phone or email in SEBI's record, not the one in the message." },
+      { q: "What do you do with my message?", a: "Our server reads it, checks it, sends the result back and forgets it. We only keep a result if you choose to save it, and then only for 30 days." },
+      { q: "Where does the data come from?", a: "The share list is a copy of NSE's own file. The SEBI register is a small made-up sample for now, because SEBI doesn't publish the register as a single file. Both are labelled at the top of the page and on every result." },
+      { q: "Is this investment advice?", a: "No. Asli is an early prototype that compares claims with lists. It never tells you to buy or sell." },
+      { q: "Why does it say \"Can't confirm\"?", a: "When a list doesn't contain what we need, or our copy is only a sample, we say so instead of guessing." },
+    ],
+    ctaTitle: "Got a tip? Hold it up to the light",
+    ctaLead: "It takes a few seconds, before any money moves.",
+    footerBlurb: "Asli compares investment tips with lists and shows the evidence. An early prototype built for Inceptrix 3.0.",
+    footerCols: [
+      { h: "Asli", links: [["How it works", "/#how"], ["Check a tip", "/#checker"], ["Saved check", "/saved"], ["Privacy", "/privacy"]] },
+      { h: "Check it yourself", links: [["SEBI", SEBI], ["NSE India", NSE], ["Report cyber fraud", "https://cybercrime.gov.in/"]] },
+    ],
+  },
+  hi: {
+    heroA: "पैसे देने से पहले", heroB: "टिप जांचें",
+    ctaCheck: "टिप जांचें",
+    ctaHow: "देखें यह कैसे काम करता है",
+    checkerTitle: "संदेश पेस्ट करें। देखें क्या सही निकलता है।",
+    checkerLead: "WhatsApp या Telegram पर आई कोई भी टिप चलेगी। खाता बनाने की ज़रूरत नहीं।",
+    examplesTitle: "टिप नहीं है? इनमें से एक आज़माएं",
+    screenshotsOff: "इस साइट पर अभी स्क्रीनशॉट पढ़ना बंद है। संदेश का टेक्स्ट कॉपी करके पेस्ट करें।",
+    ledgerTitle: "हर दावा एक सूची से मिलाया जाता है",
+    ledgerLead: "कोई स्कोर नहीं। हर दावे के साथ दिखता है कि हमने उसे किससे मिलाया और क्या मिला।",
+    ledgerHead: ["संदेश में", "किससे मिलाया", "आपको क्या दिखेगा"],
+    ledger: [
+      { claim: "SEBI पंजीकरण संख्या", list: "SEBI रजिस्टर की हमारी प्रति", get: "उस नंबर पर दर्ज नाम, स्थिति और अंतिम तारीख" },
+      { claim: "सलाहकार या विश्लेषक का नाम", list: "उस पंजीकरण पर दर्ज नाम", get: "क्या नंबर किसी और का है" },
+      { claim: "फ़ोन, ईमेल या वेबसाइट", list: "उस रिकॉर्ड के संपर्क विवरण", get: "संदेश में अलग संपर्क हो तो चेतावनी" },
+      { claim: "शेयर का सिंबल", list: "NSE की शेयर सूची", get: "उसके पीछे की कंपनी, या यह कि वह सूचीबद्ध नहीं है" },
+    ],
+    flagsTitle: "इसे ऐसे पढ़ें जैसे पहले देख चुके हों",
+    flagsLead: "यह एक बनावटी टिप है जिसमें चार आम चेतावनी संकेत हैं।",
+    flagsHint: "रंगे हुए किसी हिस्से को चुनें",
+    tipFrom: "Stock Winners VIP, नमूना संदेश",
+    tip: [
+      { text: "प्रिय सदस्य, हमारे विशेषज्ञ के पास इस महीने " }, { text: "40% पक्का मुनाफ़ा", flag: 0 }, { text: " है। " },
+      { text: "SEBI नंबर जुड़ने के बाद मिलेगा", flag: 1 }, { text: "। ₹4,999 भेजें: " }, { text: "rahul.k77@okbank", flag: 2 }, { text: "। " },
+      { text: "सिर्फ़ 3 सीटें, शाम 6 बजे बंद", flag: 3 }, { text: "।" },
+    ],
+    flags: [
+      { h: "मुनाफ़े की गारंटी कोई नहीं दे सकता", p: "SEBI-पंजीकृत सलाहकार मुनाफ़े का वादा नहीं कर सकते। पक्का आंकड़ा रुकने का कारण है।" },
+      { h: "नंबर पहले मिलना चाहिए", p: "भारत में निवेश सलाहकार के पास SEBI पंजीकरण होना ज़रूरी है। पैसे देने से पहले मांगें, फिर जांचें।" },
+      { h: "निजी UPI ID", p: "पैसा किसी व्यक्ति को जाता है, फर्म को नहीं। UPI ऐप में दिखा नाम रजिस्टर के नाम से मिलाएं।" },
+      { h: "तुरंत करने का दबाव", p: "आखिरी सीट और समय सीमा आपको जांचने से रोकने के लिए होती हैं। फिर भी समय लें।" },
+    ],
+    faqTitle: "भरोसा करने से पहले",
+    faq: [
+      { q: "क्या \"रिकॉर्ड मेल खाते हैं\" का मतलब टिप सुरक्षित है?", a: "नहीं। इसका मतलब है कि विवरण रिकॉर्ड से मिलते हैं। ठग असली सलाहकारों के नाम और नंबर की नकल करते हैं, इसलिए हमेशा SEBI रिकॉर्ड में दिए गए फ़ोन या ईमेल से संपर्क करें।" },
+      { q: "आप मेरे संदेश का क्या करते हैं?", a: "हमारा सर्वर उसे पढ़ता है, जांचता है, परिणाम भेजता है और भूल जाता है। परिणाम तभी रखा जाता है जब आप सहेजना चुनें, और केवल 30 दिन।" },
+      { q: "डेटा कहां से आता है?", a: "शेयर सूची NSE की अपनी फ़ाइल की प्रति है। SEBI रजिस्टर अभी एक छोटा बनावटी नमूना है, क्योंकि SEBI रजिस्टर को एक फ़ाइल में प्रकाशित नहीं करता। दोनों पर हर जगह लेबल लगा है।" },
+      { q: "क्या यह निवेश सलाह है?", a: "नहीं। Asli एक शुरुआती प्रोटोटाइप है जो दावों को सूचियों से मिलाता है। यह कभी खरीदने या बेचने को नहीं कहता।" },
+      { q: "\"पुष्टि नहीं हो सकी\" क्यों दिखता है?", a: "जब सूची में ज़रूरी जानकारी नहीं होती या हमारी प्रति केवल नमूना है, तो हम अंदाज़ा लगाने के बजाय यही बताते हैं।" },
+    ],
+    ctaTitle: "टिप आई है? उसे रोशनी में देखें",
+    ctaLead: "पैसा भेजने से पहले, बस कुछ सेकंड।",
+    footerBlurb: "Asli निवेश टिप को सूचियों से मिलाकर साक्ष्य दिखाता है। Inceptrix 3.0 के लिए बना शुरुआती प्रोटोटाइप।",
+    footerCols: [
+      { h: "Asli", links: [["यह कैसे काम करता है", "/#how"], ["टिप जांचें", "/#checker"], ["सहेजी गई जांच", "/saved"], ["गोपनीयता", "/privacy"]] },
+      { h: "खुद जांचें", links: [["SEBI", SEBI], ["NSE India", NSE], ["साइबर धोखाधड़ी की रिपोर्ट", "https://cybercrime.gov.in/"]] },
+    ],
+  },
 };

@@ -2,15 +2,15 @@ import { useCallback, useEffect, useId, useRef, useState } from "react";
 import type { CheckResponse, SourcesResponse } from "../api/types";
 import { AsliError, api, describeError } from "../api/client";
 import { sceneBus } from "../scene/bus";
-import { scrollToEl, scrollTop } from "../motion/lenis";
+import { scrollToEl } from "../motion/lenis";
 import { Notice } from "../ui/Notice";
-import { Icon } from "../ui/Icon";
-import { Reveal } from "../ui/Fx";
-import { Faq, Features, FinalCta, Flags, HeroChips, Marquee, Stats } from "./Landing";
-import { LANDING as L } from "./landingCopy";
+import { Poster } from "../scene/Poster";
+import { SourceChips } from "../App";
+import { Faq, FinalCta, Flags, Ledger } from "./Landing";
+import { LANDING } from "./landingCopy";
 import { addHistory } from "../ui/history";
 import { Result } from "./Result";
-import { EXAMPLES, fmtDate } from "./labels";
+import { EXAMPLES } from "./labels";
 import { STRINGS, type Lang } from "../i18n";
 
 const MAX_CHARS = 4000;
@@ -20,8 +20,8 @@ const TYPES = ["image/png", "image/jpeg", "image/webp"];
 type Mode = "text" | "image";
 type Status = "idle" | "sending" | "done" | "error";
 
-export function Home({ sources, sourcesError, online, motion, wide, lang = "en" }: {
-  sources: SourcesResponse | null; sourcesError: boolean; online: boolean; motion: boolean; wide: boolean; lang?: Lang;
+export function Home({ sources, sourcesError, online, motion, scrub, lang = "en" }: {
+  sources: SourcesResponse | null; sourcesError: boolean; online: boolean; motion: boolean; scrub: boolean; lang?: Lang;
 }) {
   const [mode, setMode] = useState<Mode>("text");
   const [text, setText] = useState("");
@@ -45,7 +45,8 @@ export function Home({ sources, sourcesError, online, motion, wide, lang = "en" 
   const howRef = useRef<HTMLElement>(null);
   const [howStep, setHowStep] = useState(0);
   const [isExampleResult, setIsExampleResult] = useState(false);
-  const t = STRINGS[lang];
+  const t = STRINGS[lang], L = LANDING[lang];
+  const noImages = sources?.image_reading === false;
   const ids = { text: useId(), count: useId(), err: useId(), consent: useId(), file: useId() };
 
   const tooLong = text.length > MAX_CHARS;
@@ -79,26 +80,27 @@ export function Home({ sources, sourcesError, online, motion, wide, lang = "en" 
     return () => URL.revokeObjectURL(url);
   }, [file]);
 
-  // ---- how-it-works: scroll-scrubbed progress for the scene camera (M7) ----
-  const scrubbed = motion && wide;
+  // ---- how-it-works: which of the three steps the scroll has reached (the 3D reads the scroll itself) ----
   useEffect(() => {
-    if (!scrubbed) { sceneBus.set({ howProgress: -1 }); return; }
+    if (!scrub) return;
     let raf = 0;
     const read = () => {
       raf = 0;
-      const el = howRef.current;
-      if (!el) return;
-      const r = el.getBoundingClientRect();
-      const inView = r.top < innerHeight && r.bottom > 0;
+      const r = howRef.current?.getBoundingClientRect();
+      if (!r) return;
       const p = Math.min(1, Math.max(0, -r.top / Math.max(1, r.height - innerHeight)));
-      sceneBus.set({ howProgress: inView ? p : -1 });
-      setHowStep(p < 0.33 ? 0 : p < 0.66 ? 1 : 2);
+      setHowStep(p < 0.3 ? 0 : p < 0.66 ? 1 : 2);
     };
     const onScroll = () => { if (!raf) raf = requestAnimationFrame(read); };
     addEventListener("scroll", onScroll, { passive: true });
     read();
-    return () => { removeEventListener("scroll", onScroll); cancelAnimationFrame(raf); sceneBus.set({ howProgress: -1 }); };
-  }, [scrubbed]);
+    return () => { removeEventListener("scroll", onScroll); cancelAnimationFrame(raf); };
+  }, [scrub]);
+  const goStep = (i: number) => {
+    const el = howRef.current; if (!el) return;
+    if (!scrub) { scrollToEl(el.querySelectorAll(".how-step")[i], motion); return; }
+    window.scrollTo({ top: el.offsetTop + (el.offsetHeight - innerHeight) * [0.08, 0.5, 0.9][i], behavior: motion ? "smooth" : "auto" });
+  };
 
   const pickFile = (f: File | null | undefined) => {
     setError(null);
@@ -184,10 +186,10 @@ export function Home({ sources, sourcesError, online, motion, wide, lang = "en" 
     setConsent(false);
     setIsExampleResult(false);
     sceneBus.set({ state: "idle", outcomes: [] });
-    scrollTop();
-    window.setTimeout(() => textRef.current?.focus({ preventScroll: true }), motion ? 500 : 0);
+    goChecker(); window.setTimeout(() => textRef.current?.focus({ preventScroll: true }), motion ? 500 : 0);
   };
 
+  const goChecker = () => { const el = document.getElementById("checker"); if (el) scrollToEl(el, motion); };
   const runExample = (exText: string) => {
     setMode("text"); setText(exText); setError(null); setTriedEmpty(false);
     void runCheck(exText, true);
@@ -204,57 +206,45 @@ export function Home({ sources, sourcesError, online, motion, wide, lang = "en" 
 
   const err = error ? describeError(error) : null;
   const slow = status === "sending" && elapsed > 4000;
-  const sebiKind = sources?.sebi.kind ?? (sources?.sebi.is_sample_data ? "sample" : sources?.sebi.stale ? "stale" : "official");
-  const nseKind = sources?.nse.kind ?? (sources?.nse.is_sample_data ? "sample" : sources?.nse.stale ? "stale" : "official");
 
   return (
     <>
       <section className="hero wrap" aria-labelledby="hero-title">
-        <div className="hero-grid">
-          <div className="hero-text">
-            <p className="kicker glass-lite"><Icon name="lens" size={16} />{L.heroKicker}</p>
-            <h1 id="hero-title">
-              {lang === "en" ? <>{L.heroTitleA}<br /><span className="grad-text">{L.heroTitleB}</span></> : <span className="grad-text">{t.heroTitle}</span>}
-            </h1>
-            <p className="lead">{t.heroLead}</p>
-            <div className="hero-cta">
-              <a href="#checker" className="btn btn-primary btn-xl">{L.ctaPrimary}</a>
-              <a href="#how" className="btn btn-ghost btn-xl">{L.ctaSecondary}</a>
-            </div>
-            <div className="sources-line small muted" aria-live="polite">
-              {sources ? (
-                <ul>
-                  <li>{t.sebiSourceLine(fmtDate(sources.sebi.as_of), sebiKind)}</li>
-                  <li>{t.nseSourceLine(fmtDate(sources.nse.as_of), nseKind)}</li>
-                </ul>
-              ) : sourcesError ? <p>{t.sourcesError}</p> : <p>{t.sourcesLoading}</p>}
-            </div>
+        <div className="hero-text">
+          <h1 id="hero-title">{L.heroA}<br />{L.heroB}</h1>
+          <p className="lead">{t.heroLead}</p>
+          <div className="hero-cta">
+            <a href="/#checker" data-link className="btn btn-primary btn-xl">{L.ctaCheck}</a>
+            <a href="/#how" data-link className="btn btn-glass btn-xl">{L.ctaHow}</a>
           </div>
-          <div className="hero-visual"><HeroChips /></div>
+          <SourceChips sources={sources} failed={sourcesError} lang={lang} />
         </div>
-        <a href="#checker" className="scroll-cue" aria-label="Scroll to the checker"><span /></a>
+        <div className="hero-visual" data-stage="hero"><Poster /></div>
       </section>
-
-      <Marquee />
 
       <section id="checker" className="section wrap checker" aria-labelledby="checker-title">
         <div className="grid12">
-          <Reveal className="checker-side">
+          <div className="checker-side">
             <h2 id="checker-title">{L.checkerTitle}</h2>
             <p className="section-lead">{L.checkerLead}</p>
-            <ul className="points">
-              {L.checkerPoints.map((pt) => (
-                <li key={pt.h} className="tilt glass-lite" data-tilt="6"><strong>{pt.h}</strong><span>{pt.p}</span></li>
+            <h3 className="ex-title">{L.examplesTitle}</h3>
+            <div className="examples-list">
+              {EXAMPLES.map((ex) => (
+                <button key={ex.id} type="button" className="ex slab tilt" data-tilt="5" onClick={() => runExample(ex.text)} disabled={status === "sending"}>
+                  <span className="sr-only">{lang === "hi" ? ex.labelHi : ex.label}. </span>
+                  <q>{ex.text}</q>
+                  <span className="small muted">{lang === "hi" ? ex.expectedHi : ex.expected}</span>
+                </button>
               ))}
-            </ul>
-          </Reveal>
+            </div>
+          </div>
           <div className="checker-panel">
-          <form className="dock glass glow-border" data-testid="input-panel" onSubmit={submit} noValidate aria-label="Check a tip">
-              <div className="mode-switch" role="radiogroup" aria-label="How do you want to share the tip?" onKeyDown={onKeyMode}>
+          <form className={`dock glass ${status === "sending" ? "is-checking" : ""}`} data-testid="input-panel" onSubmit={submit} noValidate aria-label="Check a tip">
+              <div className="mode-switch" role="radiogroup" aria-label={t.modeGroup} onKeyDown={onKeyMode}>
                 {(["text", "image"] as Mode[]).map((m) => (
                   <button key={m} type="button" role="radio" data-mode={m} aria-checked={mode === m} tabIndex={mode === m ? 0 : -1}
                     onClick={() => { setMode(m); setError(null); }}>
-                    {m === "text" ? "Paste text" : "Upload screenshot"}
+                    {m === "text" ? t.modeText : t.modeImage}
                   </button>
                 ))}
               </div>
@@ -263,7 +253,7 @@ export function Home({ sources, sourcesError, online, motion, wide, lang = "en" 
                 <div className="field">
                   <label htmlFor={ids.text} className="sr-only">The message you were sent</label>
                   <textarea id={ids.text} ref={textRef} className="textarea" value={text} readOnly={status === "sending"}
-                    placeholder="Paste the message here, for example: Adviser: … Reg no INA… Buy NSE: …"
+                    placeholder={t.textareaPlaceholder}
                     aria-invalid={tooLong || (triedEmpty && empty)} aria-describedby={`${ids.count} ${ids.err}`}
                     onChange={(e) => { setText(e.target.value); setTriedEmpty(false); if (status === "error") setStatus("idle"); }}
                     onFocus={() => { if (text && status !== "sending" && !result) sceneBus.set({ state: "typing" }); }}
@@ -277,6 +267,7 @@ export function Home({ sources, sourcesError, online, motion, wide, lang = "en" 
                 </div>
               ) : (
                 <>
+                  {noImages && <Notice tone="amber">{L.screenshotsOff}</Notice>}
                   <label className={`drop ${drag ? "drag" : ""}`} htmlFor={ids.file}
                     onDragOver={(e) => { e.preventDefault(); setDrag(true); }} onDragLeave={() => setDrag(false)}
                     onDrop={(e) => { e.preventDefault(); setDrag(false); pickFile(e.dataTransfer.files[0]); }}>
@@ -302,10 +293,10 @@ export function Home({ sources, sourcesError, online, motion, wide, lang = "en" 
               )}
   
               <div id={ids.err} aria-live="polite">
-                {tooLong && <Notice tone="coral" title="That's over 4,000 characters.">Paste just the tip, not the whole chat.</Notice>}
-                {triedEmpty && empty && <Notice tone="coral" title={mode === "text" ? "Paste the message you were sent first." : "Choose a screenshot first."} />}
-                {fileError && <Notice tone="coral" title="We can't use that file.">{fileError}</Notice>}
-                {pasteDenied && <Notice tone="amber" title="Your browser blocked reading the clipboard.">That's a browser setting, not a problem with Asli. Long-press or right-click inside the box and choose Paste instead.</Notice>}
+                {tooLong && <Notice tone="coral" title={t.tooLongTitle}>{t.tooLongBody}</Notice>}
+                {triedEmpty && empty && <Notice tone="coral" title={mode === "text" ? t.emptyText : t.emptyImage} />}
+                {fileError && <Notice tone="coral" title={t.badFileTitle}>{fileError}</Notice>}
+                {pasteDenied && <Notice tone="amber" title={t.pasteDeniedTitle}>{t.pasteDeniedBody}</Notice>}
               </div>
   
               <label className="check consent" htmlFor={ids.consent}>
@@ -328,40 +319,29 @@ export function Home({ sources, sourcesError, online, motion, wide, lang = "en" 
               </div>
               <p id="submit-reason" className="hint small muted" aria-live="polite">
                 {status === "sending"
-                  ? upload !== null && upload < 1 ? `Uploading the screenshot: ${Math.round(upload * 100)}%.`
-                    : slow ? (mode === "image" ? "Still working. Screenshots take longer to read." : "Still working. Your connection may be slow.") : "Checking each claim against the lists."
+                  ? upload !== null && upload < 1 ? `${t.uploadLine}: ${Math.round(upload * 100)}%.`
+                    : slow ? t.slowLine : t.checkingLine
                   : reason && reason !== "Paste a message first" && reason !== "Choose a screenshot first" ? reason + "."
-                  : "Takes a few seconds. We don't keep your message unless you tick the box."}
+                  : t.submitHint}
               </p>
               {status === "sending" && slow && (
-                <button type="button" className="btn btn-text" onClick={() => abortRef.current?.abort()}>Cancel</button>
+                <button type="button" className="btn btn-text" onClick={() => abortRef.current?.abort()}>{t.cancelBtn}</button>
               )}
   
-              {!online && <Notice tone="amber" icon="offline" live title="You're offline.">Your message is still here. We'll let you check it when you're back online.</Notice>}
+              {!online && <Notice tone="amber" icon="offline" live title={t.offlineTitle}>{t.offlineBody}</Notice>}
   
               {err && status === "error" && (
                 <Notice tone={error?.status === 429 ? "amber" : "coral"} live title={err.title}
                   actions={error?.status === 503 && error.code === "image_reading_unavailable"
-                    ? <button type="button" className="btn" onClick={() => { setMode("text"); setError(null); setStatus("idle"); }}>Paste text instead</button>
+                    ? <button type="button" className="btn" onClick={() => { setMode("text"); setError(null); setStatus("idle"); }}>{t.pasteInsteadBtn}</button>
                     : error?.status !== 429 && error?.status !== 413 && error?.status !== 415
-                      ? <button type="button" className="btn" onClick={() => void submit()} aria-disabled={disabled}>Try again</button> : undefined}>
+                      ? <button type="button" className="btn" onClick={() => void submit()} aria-disabled={disabled}>{t.retryBtn}</button> : undefined}>
                   {error?.status === 429 ? (retryLeft > 0 ? <>Try again in <span className="tnum">{retryLeft}</span> seconds. Your message is still here.</> : "You can try again now.") : err.body}
                   {error?.details && error.details.length > 0 && <ul>{error.details.map((d, i) => <li key={i}>{d.field}: {d.problem}</li>)}</ul>}
                   {error?.requestId && error.status >= 500 && <span className="small tnum" style={{ display: "block", marginTop: 4 }}>Reference: {error.requestId}</span>}
                 </Notice>
               )}
   
-              <div className="examples examples-list">
-                <span className="small muted">{t.demoHeading}</span>
-                {EXAMPLES.map((ex) => (
-                  <div key={ex.id} className="example-row">
-                    <button type="button" className="btn" onClick={() => runExample(ex.text)} disabled={status === "sending"}>
-                      {lang === "hi" ? ex.labelHi : ex.label}
-                    </button>
-                    <span className="small muted">{lang === "hi" ? ex.expectedHi : ex.expected}</span>
-                  </div>
-                ))}
-              </div>
             </form>
           </div>
         </div>
@@ -369,53 +349,30 @@ export function Home({ sources, sourcesError, online, motion, wide, lang = "en" 
 
       {result && <Result data={result} headingRef={headingRef} onAgain={again} motion={motion} lang={lang} isExample={isExampleResult} />}
 
-      <Features />
-
-      <section id="how" ref={howRef} className={`how ${scrubbed ? "" : "static"}`} aria-labelledby="how-title">
-        <div className="how-track">
-          <div className="how-stage">
-            <div className="wrap"><div className="grid12">
-              <div className="how-steps prose-scrim">
-                <h2 id="how-title">{t.howTitle}</h2>
-                <nav className="how-jumps" aria-label="Steps">
-                  {t.howSteps.map((s, i) => (
-                    <a key={s.id} href={`#${s.id}`} className="small">{i + 1}. {s.h}</a>
-                  ))}
-                </nav>
-                <div className="how-meter" aria-hidden="true">{[0, 1, 2].map((i) => <span key={i} data-on={howStep >= i} />)}</div>
-                <div className="how-steps-inner">
+      <section id="how" ref={howRef} className={`how ${scrub ? "" : "static"}`} aria-labelledby="how-title">
+        <div className="how-stage">
+          <div className="how-grid wrap">
+            <div className="how-panel">
+              <h2 id="how-title">{t.howTitle}</h2>
+              <ol className="how-steps">
                 {t.howSteps.map((s, i) => (
-                  <div key={s.id} id={s.id} className="how-step" data-active={scrubbed ? String(howStep === i) : "true"}>
-                    <h3>{s.h}</h3><p>{s.p}</p>
-                  </div>
+                  <li key={s.id} className="how-step" data-active={!scrub || howStep === i} aria-current={scrub && howStep === i ? "step" : undefined}>
+                    <button type="button" onClick={() => goStep(i)}>{s.h}</button>
+                    <div className="how-body"><p>{s.p}</p></div>
+                  </li>
                 ))}
-                </div>
-                <div className="flow-strip" aria-label={`${t.flowTitle} (${t.exampleTag})`}>
-                  <span className="example-tag">{t.exampleTag}</span>
-                  <div className="flow-nodes">
-                    <span>{t.flowMessage}: INH990000201 + 9876543210</span>
-                    <span aria-hidden="true">→</span>
-                    <span>{t.flowClaims}</span>
-                    <span aria-hidden="true">→</span>
-                    <span>{t.flowRecords}</span>
-                    <span aria-hidden="true">→</span>
-                    <strong className="warning">{t.flowMismatch}</strong>
-                  </div>
-                </div>
-                <div style={{ marginTop: 20 }}>
-                  <button type="button" className="btn btn-primary" onClick={() => runExample(EXAMPLES[0].text)}>
-                    {t.howTryExample}
-                  </button>
-                </div>
-              </div>
-            </div></div>
+              </ol>
+              <button type="button" className="btn btn-primary" onClick={() => runExample(EXAMPLES[0].text)}>{t.howTryExample}</button>
+            </div>
+            <div className="how-visual" data-stage="how"><Poster uv /></div>
           </div>
         </div>
       </section>
-      <Flags />
-      <Stats motion={motion} />
-      <Faq />
-      <FinalCta onGo={() => { const el = document.getElementById("checker"); if (el) scrollToEl(el, motion); setTimeout(() => textRef.current?.focus({ preventScroll: true }), motion ? 700 : 0); }} />
+
+      <Ledger lang={lang} />
+      <Flags lang={lang} />
+      <Faq lang={lang} />
+      <FinalCta lang={lang} label={L.ctaCheck} onGo={() => { goChecker(); setTimeout(() => textRef.current?.focus({ preventScroll: true }), motion ? 700 : 0); }} />
       <span className="sr-only" aria-live="polite">{status === "done" && result ? `Result: ${result.verdict_label}. ${result.summary}` : ""}</span>
     </>
   );

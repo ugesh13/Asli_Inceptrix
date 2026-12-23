@@ -161,7 +161,7 @@ test("reduced motion: no Lenis, poster, no three.js chunk loaded", async ({ brow
   await page.waitForTimeout(1500);
   expect(sceneReqs).toEqual([]);
   expect(await page.evaluate(() => document.documentElement.classList.contains("lenis"))).toBe(false);
-  await expect(page.locator(".poster")).toBeVisible();
+  await expect(page.locator(".hero .poster")).toBeVisible();
   await page.screenshot({ path: "screenshots/09-reduced-motion-poster.png" });
   await ctx.close();
 });

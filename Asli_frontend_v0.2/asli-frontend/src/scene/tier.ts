@@ -7,9 +7,15 @@ export function pickTier(motionOn: boolean): Tier {
   if (forced === "A" || forced === "B" || forced === "C") return forced;
   if (!motionOn) return "C";
   const nav = navigator as Navigator & { deviceMemory?: number; connection?: { saveData?: boolean } };
-  let gl2 = false;
-  try { gl2 = !!document.createElement("canvas").getContext("webgl2"); } catch { gl2 = false; }
-  if (!gl2) return "C";
+  try {
+    const gl = document.createElement("canvas").getContext("webgl2");
+    if (!gl) return "C";
+    const info = gl.getExtension("WEBGL_debug_renderer_info");
+    const gpu = String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
+    gl.getExtension("WEBGL_lose_context")?.loseContext();
+    // no real graphics chip: the processor would have to draw every pixel, which freezes the page
+    if (/swiftshader|llvmpipe|software|basic render/i.test(gpu)) return "C";
+  } catch { return "C"; }
   if (nav.connection?.saveData) return "C";
   const mem = nav.deviceMemory; // undefined in Safari/Firefox: unknown, not low
   const cores = nav.hardwareConcurrency;
