@@ -43,7 +43,7 @@ Hindi uses the device's own Devanagari font, so it costs no download. Sentence c
 
 ## 6. Speed rules
 Pages are built as finished HTML with the CSS inline (`scripts/prerender.mjs`). three.js loads after the page is
-usable, in short steps. Hashed files are cached for a year (`public/_headers`).
+usable, in short steps. Hashed files are cached for a year (set in `asli-cf-worker/worker.js`; misses are never cached).
 
 ## 7. Accessibility floor (WCAG 2.2 AA)
 Contrast as tabled; visible 2px `--accent` focus ring with 2px offset on every control; full keyboard

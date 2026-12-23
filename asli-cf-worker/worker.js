@@ -524,6 +524,12 @@ export default {
     // Serve static SPA assets with WEB_CSP
     const assetRes = await env.ASSETS.fetch(request);
     const outHeaders = new Headers(assetRes.headers);
+    if (path.startsWith("/assets/")) {
+      // File names carry a content hash, so a real file never changes. A miss must never be remembered:
+      // during a deploy it can happen for a second, and a cached miss would keep the page broken.
+      const good = assetRes.status === 200 || assetRes.status === 304;
+      outHeaders.set("cache-control", good ? "public, max-age=31536000, immutable" : "no-store");
+    }
     outHeaders.set("x-content-type-options", "nosniff");
     outHeaders.set("x-frame-options", "DENY");
     outHeaders.set("referrer-policy", "no-referrer");

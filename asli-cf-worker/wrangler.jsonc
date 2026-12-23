@@ -7,7 +7,7 @@
     "directory": "../Asli_frontend_v0.2/asli-frontend/dist",
     "binding": "ASSETS",
     "not_found_handling": "404-page",
-    "run_worker_first": ["/health", "/v1/*"]
+    "run_worker_first": ["/health", "/v1/*", "/assets/*"]
   },
   // Saved checks. No database_id: wrangler creates the database on the first deploy.
   "d1_databases": [{ "binding": "DB", "database_name": "asli-saved-checks" }],
