@@ -1,5 +1,4 @@
 import type Lenis from "lenis";
-import "lenis/dist/lenis.css";
 import { MOTION } from "../scene/config";
 
 let lenis: Lenis | null = null;
@@ -9,22 +8,21 @@ let wanted = false;
 export async function startLenis() {
   wanted = true;
   if (lenis || matchMedia("(pointer: coarse)").matches) return;
-  const { default: L } = await import("lenis");
-  if (!wanted || lenis) return;
+  const L = await import("lenis").then((m) => m.default, () => null); // didn't arrive: the browser's own scrolling stays
+  if (!L || !wanted || lenis) return;
   lenis = new L({
-    autoRaf: true, lerp: MOTION.lenis.lerp, smoothWheel: true, syncTouch: false,
-    anchors: true, // sections carry their own top padding, so no extra offset
+    autoRaf: true, lerp: MOTION.lenis.lerp, smoothWheel: true, syncTouch: false, // links are nav.ts's job
     prevent: (node) => node.closest("textarea, [data-lenis-prevent]") !== null,
   });
 }
 export function stopLenis() { wanted = false; lenis?.destroy(); lenis = null; }
 
-/** Scroll to an element with Lenis if running, else natively (motion off = instant). */
-export function scrollToEl(el: Element, smooth = true) {
-  if (lenis) { lenis.scrollTo(el as HTMLElement, { duration: 0.8 }); return; }
-  window.scrollTo({ top: el.getBoundingClientRect().top + scrollY - (parseFloat(getComputedStyle(el).scrollMarginTop) || 0), behavior: smooth ? "smooth" : "auto" });
+/** Scrolls with Lenis while it runs, else natively. */
+export function scrollToY(top: number, smooth: boolean) {
+  if (lenis) lenis.scrollTo(top, smooth ? { duration: 0.8 } : { immediate: true });
+  else window.scrollTo({ top, behavior: smooth ? "smooth" : "auto" });
 }
-export function scrollTop() {
-  if (lenis) { lenis.scrollTo(0, { immediate: true }); return; }
-  window.scrollTo({ top: 0 });
+/** Leaves the element's own scroll-margin-top free above it. */
+export function scrollToEl(el: Element, smooth: boolean) {
+  scrollToY(el.getBoundingClientRect().top + scrollY - (parseFloat(getComputedStyle(el).scrollMarginTop) || 0), smooth);
 }

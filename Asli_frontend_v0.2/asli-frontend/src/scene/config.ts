@@ -1,13 +1,13 @@
-// Every scene, motion and tier number for the 3D page lives here. Reasons: DESIGN.md section 1.
+// Every scene, motion and tier number for the 3D page lives here. Reasons: DESIGN.md section 6.
 
 export type Tier = "A" | "B" | "C";
-export type SceneState = "intro" | "idle" | "typing" | "loading" | "result" | "error";
+export type SceneState = "idle" | "loading" | "result";
 
 export const COLORS = {
   day: 0xdad5f0, dayGlow: 0xf6f3ff,
   uv: 0x160a3a, uvGlow: 0x3a1a8c,
   ink: 0x1d1447, uvInk: 0xd9d2ff,
-  gold: 0xffb000, magenta: 0xc2187a, violet: 0x4a2bc4,
+  gold: 0xffb000, foil: 0xffae2b, magenta: 0xc2187a, violet: 0x4a2bc4,
   lime: 0xc8ff4d, aqua: 0x4de8ff, hot: 0xff5a7a,
   match: 0x0a6d92, warning: 0xc4183c, unknown: 0xd98a00,
 } as const;

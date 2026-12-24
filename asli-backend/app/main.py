@@ -5,8 +5,6 @@ from pathlib import Path
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
-from fastapi.staticfiles import StaticFiles
 
 from app import records, storage
 from app.config import get_settings
@@ -15,6 +13,7 @@ from app.errors import install_error_handlers
 from app.logging_conf import setup_logging
 from app.middleware import AsliMiddleware
 from app.routes import admin, check, meta
+from app.web import mount_web
 
 log = logging.getLogger("asli")
 
@@ -67,28 +66,7 @@ def create_app() -> FastAPI:
     app.include_router(check.router)
     app.include_router(admin.router)
 
-    dist_dir = (Path(__file__).resolve().parents[2] / "Asli_frontend_v0.2" / "asli-frontend" / "dist").resolve()
-    if dist_dir.is_dir():
-        assets_dir = dist_dir / "assets"
-        if assets_dir.is_dir():
-            app.mount("/assets", StaticFiles(directory=assets_dir), name="frontend-assets")
-
-        def _page(name: str):
-            # Each route has its own prerendered page; older builds only have index.html.
-            async def serve():
-                f = dist_dir / name
-                return FileResponse(f if f.is_file() else dist_dir / "index.html")
-            return serve
-
-        for route, name in (("/", "index.html"), ("/saved", "saved.html"), ("/privacy", "privacy.html")):
-            app.add_api_route(route, _page(name), methods=["GET"], include_in_schema=False)
-
-        favicon = dist_dir / "favicon.svg"
-        if favicon.is_file():
-            @app.get("/favicon.svg", include_in_schema=False)
-            async def _serve_favicon():
-                return FileResponse(favicon)
-
+    mount_web(app, (Path(__file__).resolve().parents[2] / "Asli_frontend_v0.2" / "asli-frontend" / "dist"))
     return app
 
 

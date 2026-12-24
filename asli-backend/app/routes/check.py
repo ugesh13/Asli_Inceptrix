@@ -1,3 +1,4 @@
+import logging
 import re
 import sqlite3
 
@@ -11,16 +12,24 @@ from app.errors import ApiError
 from app.extract import extract_claims
 from app.images import sanitize_image
 from app.ratelimit import rate_limit
-from app.schemas import CheckResponse, CheckTextRequest
+from app.schemas import CheckResponse, CheckTextRequest, Claims
 from app.verdict import Ctx, decide
 
+log = logging.getLogger("asli.check")
 router = APIRouter(prefix="/v1", tags=["check"])
 UUID_RE = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$", re.IGNORECASE)
 
 
-def _finish(resp: CheckResponse, conn: sqlite3.Connection, consent: bool) -> CheckResponse:
-    if consent:
-        resp.stored = storage.store_check(conn, resp, get_settings().retention_days)
+def _answer(claims: Claims, extracted_by: str, consent: bool) -> CheckResponse:
+    s = get_settings()
+    with get_conn() as conn:
+        resp = decide(Ctx(conn, s), claims, extracted_by)
+        if consent:
+            try:
+                resp.stored = storage.store_check(conn, resp, s.retention_days)
+            except sqlite3.Error as e:
+                log.error("store_failed", extra={"error_type": type(e).__name__})
+                resp.save_failed = True
     return resp
 
 
@@ -30,9 +39,7 @@ def check_text(body: CheckTextRequest):
     s = get_settings()
     if len(body.text) > s.max_text_chars:
         raise ApiError(413, message=f"Paste at most {s.max_text_chars} characters.")
-    claims = extract_claims(body.text, s.max_text_chars)
-    with get_conn() as conn:
-        return _finish(decide(Ctx(conn, s), claims, "rules"), conn, body.store_with_consent)
+    return _answer(extract_claims(body.text, s.max_text_chars), "rules", body.store_with_consent)
 
 
 @router.post("/check/image", response_model=CheckResponse,
@@ -48,8 +55,7 @@ async def check_image(file: UploadFile = File(...), store_with_consent: bool = F
     png = await run_in_threadpool(sanitize_image, data, s.max_image_pixels)
     del data
     claims = await run_in_threadpool(vision.read_screenshot, png)
-    with get_conn() as conn:
-        return _finish(decide(Ctx(conn, s), claims, "vision_model"), conn, store_with_consent)
+    return await run_in_threadpool(_answer, claims, "vision_model", store_with_consent)
 
 
 def _valid_id(check_id: str) -> str:

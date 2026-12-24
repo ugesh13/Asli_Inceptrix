@@ -1,0 +1,198 @@
+/* ---------- Hero ---------- */
+.hero { --hero-h: clamp(560px, calc(100svh - var(--header-h)), 900px); position: relative; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--gutter); min-height: var(--hero-h); padding-bottom: 56px; }
+/* In the middle by its usual height (--text-h), not by what has arrived so far: on a weak connection it would climb line by line. */
+.hero-text { --text-h: 460px; grid-column: 1 / 7; padding-top: calc((var(--hero-h) - 56px - var(--text-h)) / 2); }
+html:lang(hi) .hero-text { --text-h: 490px; }
+.hero-visual { grid-column: 7 / 13; align-self: stretch; position: relative; min-height: 420px; }
+.hero h1 { width: fit-content; font-size: var(--fs-display); line-height: 0.96; letter-spacing: -0.045em; white-space: nowrap; }
+html:lang(hi) .hero h1 { line-height: 1.25; letter-spacing: -0.01em; }
+.hero .lead { margin-top: var(--s5); max-width: 40ch; font-size: 1.3125rem; line-height: 1.45; }
+.hero .btn-row { margin-top: var(--s6); }
+/* One per line: the text gets longer once the server has answered, and that must not push its neighbour along. */
+.sources-line { display: grid; gap: var(--s1); margin-top: var(--s6); }
+.source-chip { display: inline-flex; align-items: center; gap: var(--s2); min-height: 32px; font-size: var(--fs-small); font-weight: 600; line-height: 1.3; color: var(--text-muted); }
+.source-chip.official { color: var(--match); }
+.source-chip:is(.sample, .stale) { color: var(--unknown); }
+
+/* The note as HTML: first paint, and the whole picture when 3D is off */
+.poster { position: absolute; inset: 0; display: grid; place-items: center; perspective: 1100px; --ink: var(--text); transition: opacity 500ms ease; }
+.poster.uv { --ink: var(--uv-lime); --line: #7f5cff; }
+.scene-live .poster { opacity: 0; visibility: hidden; transition: opacity 500ms ease, visibility 0s 500ms; }
+.poster > * { grid-area: 1 / 1; }
+.poster .rosette { width: min(108%, 620px); max-width: none; opacity: 0.45; }
+.poster-note {
+  position: relative; display: flex; flex-direction: column; justify-content: center; gap: 5px; width: min(86%, 580px); aspect-ratio: 5 / 3; padding: 7%;
+  transform: rotateX(12deg) rotateY(-20deg) rotateZ(4deg); border: 1.5px solid rgba(255, 255, 255, 0.95); border-radius: 20px; color: var(--ink); font-size: clamp(0.875rem, 1.6vw, 1.5rem); line-height: 1.3;
+  background: linear-gradient(125deg, rgba(255, 255, 255, 0.85), rgba(255, 255, 255, 0.35) 45%, rgba(255, 200, 90, 0.35)); box-shadow: 14px 26px 50px -18px rgba(45, 24, 120, 0.55), 7px 8px 0 -1px rgba(255, 255, 255, 0.45);
+}
+.poster-note:not(:has(.poster-seal)) { visibility: hidden; } /* still arriving: its lines would shuffle up until the last one is here */
+.poster.uv .poster-note { background: linear-gradient(125deg, rgba(127, 92, 255, 0.35), rgba(127, 92, 255, 0.1)); border-color: rgba(200, 185, 255, 0.7); box-shadow: 0 0 70px rgba(127, 92, 255, 0.5); }
+.poster .hot { color: var(--warning); }
+.poster.uv .hot { color: var(--uv-hot); }
+.poster-seal { position: absolute; right: -7%; bottom: -12%; display: grid; place-items: center; width: 27%; aspect-ratio: 1; border: 5px dotted rgba(255, 255, 255, 0.8); border-radius: 50%; background: var(--cta); color: #1d1447; font-style: normal; font-weight: 800; font-size: 2.25em; box-shadow: 0 12px 24px -8px rgba(120, 70, 0, 0.7); }
+
+/* ---------- Checker ---------- */
+.checker { position: relative; isolation: isolate; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); grid-template-rows: auto 1fr; column-gap: var(--gutter); }
+.checker-head { grid-column: 1 / 7; }
+.examples { grid-column: 1 / 6; display: grid; gap: var(--s4); align-content: start; margin-top: var(--s7); }
+.watermark { position: absolute; z-index: -1; right: -14%; top: 295px; width: 900px; max-width: none; opacity: 0.3; transform: translateY(-50%); pointer-events: none; }
+.dock { grid-column: 7 / 13; grid-row: 1 / 3; align-self: start; position: relative; display: grid; gap: 18px; min-width: 0; padding: 28px; }
+.dock > * { min-width: 0; }
+.dock > div:empty { display: none; }
+.dock.is-checking::before { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; background: linear-gradient(transparent, rgba(74, 43, 196, 0.2) 48%, rgba(200, 255, 77, 0.95) 50%, transparent 51%) 0 -100% / 100% 200% no-repeat; animation: scan 1.3s ease-in-out infinite alternate; }
+@keyframes scan { to { background-position: 0 100%; } }
+
+.mode-switch { position: relative; display: grid; grid-template-columns: 1fr 1fr; padding: 4px; border-radius: 999px; background: rgba(59, 31, 168, 0.1); }
+.mode-switch::before { content: ""; position: absolute; inset: 4px 50% 4px 4px; border-radius: 999px; background: #fff; box-shadow: 0 1px 2px rgba(45, 24, 120, 0.2), 0 8px 16px -10px rgba(45, 24, 120, 0.5); transition: transform 280ms var(--ease-out); }
+.mode-switch.on-image::before { transform: translateX(100%); }
+.mode-switch button { position: relative; min-height: var(--tap); padding: 4px 12px; border: 0; border-radius: 999px; background: none; color: var(--text-muted); font-weight: 600; line-height: 1.2; cursor: pointer; }
+.mode-switch button:hover, .mode-switch button[aria-checked="true"] { color: var(--text); }
+
+.textarea { display: block; width: 100%; min-height: 176px; max-height: 46svh; padding: 14px var(--s4); border: 0; background: none; resize: none; outline: none; field-sizing: content; font-size: 1.0625rem; line-height: 1.55; overflow-wrap: anywhere; }
+.textarea::placeholder { color: var(--text-muted); opacity: 1; }
+.field-tools { display: flex; align-items: center; justify-content: space-between; gap: var(--s2); padding: 2px var(--s4) 2px 4px; border-top: 1px solid var(--hair); }
+.counter { flex: none; font-size: var(--fs-small); color: var(--text-muted); }
+.counter.over { color: var(--warning); font-weight: 700; }
+
+.drop { display: grid; justify-items: center; gap: var(--s2); padding: var(--s4); border: 1.5px dashed var(--control-edge); border-radius: var(--r-control); background: rgba(255, 255, 255, 0.72); text-align: center; transition: border-color 160ms ease, background-color 160ms ease; }
+.drop:is(:hover, .drag) { border-color: var(--accent); background: #fff; }
+.drop:has(input:focus-visible) { outline: 3px solid var(--focus); outline-offset: 3px; }
+.drop-label { position: relative; display: grid; align-content: center; justify-items: center; gap: var(--s2); width: 100%; min-height: 176px; cursor: pointer; }
+.drop input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.drop img { max-height: 200px; border-radius: 10px; box-shadow: var(--sheet-shadow); animation: slip 300ms var(--ease-out); }
+.drop.has-file .drop-label { min-height: 0; }
+.file-name { overflow-wrap: anywhere; }
+.drop + p { margin-top: var(--s3); }
+.image-off { display: grid; gap: var(--s4); }
+.image-off-title { font-size: var(--fs-h3); font-weight: 700; line-height: 1.25; }
+.image-off dl { display: grid; gap: var(--s3); }
+.image-off dl > div { padding: 14px var(--s4); border-radius: 10px; background: var(--info-tint); }
+.image-off dt { font-weight: 700; }
+.consent { margin-block: -4px; }
+.hint { margin-top: var(--s3); text-align: center; max-width: none; }
+
+/* Messages, as they look in a chat */
+.bubble { position: relative; display: grid; gap: var(--s2); width: fit-content; max-width: 100%; padding: 14px 20px; border: 0; border-radius: 4px 22px 22px 22px; background: #fff; color: var(--text); line-height: 1.45; text-align: left; box-shadow: var(--sheet-shadow); cursor: pointer; }
+.bubble.is-tilting { box-shadow: 0 1px 1px rgba(45, 24, 120, 0.08), 0 30px 40px -24px rgba(45, 24, 120, 0.6); }
+.bubble q { quotes: none; overflow-wrap: anywhere; }
+.bubble-note { display: flex; align-items: center; gap: var(--s2); font-size: var(--fs-small); font-weight: 600; line-height: 1.3; color: var(--c); }
+.bubble:disabled { cursor: progress; opacity: 0.6; }
+.bubble.is-checking { opacity: 1; }
+
+/* ---------- How it works, under UV light ----------
+   A plain list. Where motion is welcome and the screen is high enough, scrolling plays it like a film: see "The film" at the
+   end of this file. The CSS asks that itself, so the page has its final height before any script has run. */
+.how { position: relative; background: var(--uv); color: var(--uv-text); --text: var(--uv-text); --focus: var(--uv-lime); }
+.scene-live .how { background: transparent; }
+.how-stage { display: grid; align-items: center; padding-block: 100px var(--s9); overflow: clip; } /* a jump leaves the heading 24px below the header */
+.how-grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--gutter); align-items: center; height: 100%; }
+.how-panel { grid-column: 1 / 6; position: relative; z-index: 1; }
+/* The dark paper, softly, so no engraved line runs through the words */
+.how-panel::before { content: ""; position: absolute; z-index: -1; inset: -64px -72px; background: radial-gradient(closest-side, var(--uv) 62%, transparent); }
+.how-visual { grid-column: 6 / 13; align-self: stretch; position: relative; min-height: 420px; }
+.how-steps { position: relative; margin-block: var(--s6); }
+.how-step h3 { font-size: 1.375rem; }
+.how-step + .how-step { margin-top: var(--s5); }
+.how-step button { display: contents; } /* in the plain list the names of the steps are just words */
+.how-body { margin-top: var(--s2); padding-bottom: var(--s3); }
+.how-body p { max-width: 46ch; }
+
+/* ---------- Printed rows: the claims table, and the one on the privacy page ---------- */
+.rows { margin-top: var(--s7); padding: 56px 0 var(--s2); }
+.row { display: grid; grid-template-columns: 4fr 4fr 5fr; gap: var(--gutter); align-items: center; padding: 22px var(--s6); }
+.row:not(.row-head) { border-top: 1px solid var(--hair); }
+.row-head { padding-block: 4px 12px; color: var(--text-muted); font-size: var(--fs-small); }
+.row strong { display: flex; align-items: center; gap: 14px; font-size: 1.25rem; line-height: 1.25; }
+.row strong .icon { color: var(--accent); }
+.cell-name { display: none; }
+/* Keeps the eye on one line while reading across */
+@media (hover: hover) { .row:not(.row-head) { transition: background-color 160ms ease; } .row:not(.row-head):hover { background: var(--info-tint); } }
+
+/* ---------- Warning signs ---------- */
+.signs { display: grid; grid-template-columns: 7fr 5fr; gap: var(--s8); align-items: center; margin-top: var(--s7); }
+.tip-msg { padding: 28px var(--s6); border-radius: 6px 30px 30px 30px; background: #fff; box-shadow: var(--sheet-shadow); }
+.tip-text { margin-block: var(--s3); max-width: none; font-size: clamp(1.25rem, 1.9vw, 1.625rem); font-weight: 500; line-height: 1.75; }
+/* A red underline that grows into a highlight. It is drawn as a background, so the place to tap stays large. */
+.phrase { margin-inline: -2px; padding: 7px 5px; border: 0; background: linear-gradient(var(--warning) 0 0) left bottom 11px / 100% 2.5px no-repeat; color: var(--warning); font-weight: 700; line-height: inherit; text-align: left; cursor: pointer; transition: background-size 220ms var(--ease-out), color 160ms ease; }
+.phrase:hover { background-size: 100% 6px; }
+.phrase[aria-pressed="true"] { background-size: 100% calc(100% - 22px); color: #fff; }
+.sign-notes { display: grid; margin-bottom: var(--s6); }
+.sign-note { grid-area: 1 / 1; visibility: hidden; opacity: 0; transform: translateY(8px); }
+.sign-note[data-on="true"] { visibility: visible; opacity: 1; transform: none; transition: opacity 240ms ease, transform 320ms var(--ease-out); }
+.sign-note h3 { font-size: clamp(1.5rem, 2.2vw, 2rem); font-stretch: 125%; font-weight: 800; letter-spacing: -0.02em; line-height: 1.15; }
+.sign-note p { margin-top: var(--s3); font-size: var(--fs-lead); line-height: 1.45; }
+
+/* ---------- Questions ---------- */
+.faq { display: grid; grid-template-columns: 5fr 7fr; gap: var(--s8); align-items: start; }
+.paid-block { display: grid; gap: var(--s3); margin-top: var(--s7); }
+.paid-block .btn-row { margin-top: var(--s2); }
+.faq-list details { border-top: 1px solid var(--rule); }
+.faq-list details:last-child { border-bottom: 1px solid var(--rule); }
+.faq-list summary { display: flex; align-items: center; justify-content: space-between; gap: var(--s5); min-height: 76px; padding-block: 14px; font-size: 1.3125rem; font-weight: 700; line-height: 1.3; transition: color 160ms ease; }
+.faq-list summary:hover { color: var(--accent); }
+.faq-list details > p { padding: 0 56px var(--s5) 0; max-width: 68ch; }
+.plus { flex: none; width: 18px; height: 18px; margin-right: 6px; background: linear-gradient(currentColor, currentColor) center / 100% 2.5px no-repeat, linear-gradient(currentColor, currentColor) center / 2.5px 100% no-repeat; transition: transform 320ms var(--ease-out); }
+[open] > summary .plus { transform: rotate(135deg); }
+
+/* ---------- Last call ---------- */
+.final { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gutter); align-items: center; min-height: min(80svh, 760px); padding-block: 0 var(--s9); }
+.final-visual { position: relative; align-self: stretch; min-height: 420px; }
+.final h2 { font-size: clamp(2.25rem, 4.6vw, 4.5rem); line-height: 1; }
+.final .btn { margin-top: var(--s6); }
+
+@media (max-width: 1023px) {
+  .hero, .checker, .signs, .faq, .final { display: block; }
+  .hero { min-height: 0; padding-bottom: 0; }
+  .hero-text { padding-top: var(--s5); }
+  .hero .lead { font-size: 1.1875rem; }
+  .hero-visual, .final-visual { min-height: min(84vw, 440px); }
+  .hero-visual { margin-top: 48px; }
+  .checker-head { margin-bottom: var(--s5); }
+  .dock { padding: var(--s4); }
+  .watermark { right: -40%; top: 640px; width: 760px; } /* behind the form, clear of the text above it */
+  .how-grid { display: flex; flex-direction: column; gap: var(--s6); }
+  .how-panel { width: 100%; }
+  .how-panel::before { content: none; }
+  .how-visual { min-height: 320px; width: 100%; }
+  .how-steps { margin-block: var(--s4); }
+  .how-step h3 { font-size: 1.1875rem; }
+  .rows { margin-top: var(--s6); padding-top: 44px; }
+  .row-head { display: none; }
+  .row { grid-template-columns: 1fr; gap: var(--s2); padding: 18px var(--s4); }
+  .cell-name { display: block; color: var(--text-muted); font-size: var(--fs-small); }
+  .signs { margin-top: var(--s6); }
+  .tip-msg { padding: 20px; }
+  .sign-side { margin-top: var(--s6); }
+  .sign-side .btn { width: 100%; }
+  .paid-block { margin-block: var(--s6); }
+  .faq-list details > p { padding-right: 0; }
+  .final { padding-bottom: var(--s8); }
+}
+@media (max-width: 480px) { :is(.hero, .final, .not-found) .btn { width: 100%; padding-inline: 20px; } }
+@media (forced-colors: active) { .phrase[aria-pressed="true"] { outline: 2px solid Highlight; } .mode-switch button[aria-checked="true"] { text-decoration: underline; } }
+
+/* ---------- The film ----------
+   "How it works" stays on the screen while you scroll through it. HowItWorks.tsx asks the same: motion allowed, 560px high. */
+@media (prefers-reduced-motion: no-preference) and (min-height: 560px) {
+  html:not(.motion-off) .how { height: 380vh; }
+  html:not(.motion-off) .how-stage { position: sticky; top: 0; height: 100svh; padding-block: 0; }
+  html:not(.motion-off) .how-visual { min-height: 0; }
+  html:not(.motion-off) .how-steps { padding-left: 28px; }
+  /* The thread: it fills with light as you scroll */
+  html:not(.motion-off) .how-steps::before, html:not(.motion-off) .how-steps::after { content: ""; position: absolute; left: 0; top: 6px; bottom: 6px; width: 3px; border-radius: 3px; background: var(--uv-hair); }
+  html:not(.motion-off) .how-steps::after { background: var(--uv-lime); box-shadow: 0 0 14px rgba(200, 255, 77, 0.75); transform: scaleY(var(--p, 0)); transform-origin: top; }
+  html:not(.motion-off) .how-step { margin-top: 0; }
+  html:not(.motion-off) .how-step button { display: flex; align-items: center; width: 100%; min-height: 56px; padding: 6px 0; border: 0; background: none; color: var(--uv-muted); font-weight: 700; line-height: 1.25; text-align: left; cursor: pointer; transition: color 200ms ease; }
+  html:not(.motion-off) .how-step button:hover, html:not(.motion-off) .how-step[data-active="true"] button { color: #fff; }
+  html:not(.motion-off) .how-body { display: grid; grid-template-rows: 0fr; margin: 0; padding: 0; opacity: 0; transition: grid-template-rows 420ms var(--ease-out), opacity 300ms ease; }
+  html:not(.motion-off) .how-body p { overflow: hidden; min-height: 0; }
+  html:not(.motion-off) .how-step[data-active="true"] .how-body { grid-template-rows: 1fr; padding-bottom: var(--s3); opacity: 1; }
+}
+@media (prefers-reduced-motion: no-preference) and (min-height: 560px) and (max-width: 1023px) {
+  /* the note on top, the words below it */
+  html:not(.motion-off) .how-grid { flex-direction: column-reverse; justify-content: flex-start; gap: 0; padding-block: 76px 16px; }
+  html:not(.motion-off) .how-panel::before { content: ""; inset: -32px calc(var(--margin) * -1) -16px; background: linear-gradient(transparent, var(--uv) 48px); }
+  html:not(.motion-off) .how-visual { flex: 1; min-height: 160px; }
+  html:not(.motion-off) .how-steps { padding-left: 20px; }
+  html:not(.motion-off) .how-step button { min-height: var(--tap); }
+}

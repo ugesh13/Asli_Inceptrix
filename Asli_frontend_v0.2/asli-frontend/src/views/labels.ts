@@ -1,85 +1,49 @@
-import type { ClaimType, Outcome, Verdict } from "../api/types";
+import type { Outcome, Verdict } from "../api/types";
+import type { Lang } from "../i18n";
 
-export const OUTCOME_WORD: Record<Outcome, string> = { match: "Records match", warning: "Warning sign", cant_confirm: "Can't confirm" };
-export const OUTCOME_CLASS: Record<Outcome, "match" | "warning" | "unknown"> = { match: "match", warning: "warning", cant_confirm: "unknown" };
-export const OUTCOME_ICON = OUTCOME_CLASS;
-export const VERDICT_CLASS: Record<Verdict, "match" | "warning" | "unknown"> = { records_match: "match", warning_sign: "warning", cant_confirm: "unknown" };
-
-export const CLAIM_TYPE: Record<ClaimType, string> = {
-  sebi_registration: "SEBI registration number",
-  adviser_name: "Adviser or analyst name",
-  listed_share: "Share named in the message",
-  contact_details: "Phone, email, UPI ID or link",
+export type Tone = "match" | "warning" | "unknown";
+export const TONE: Record<Outcome | Verdict, Tone> = {
+  match: "match", records_match: "match", warning: "warning", warning_sign: "warning", cant_confirm: "unknown",
 };
 
-export const NEXT_STEP: Record<Verdict, string> = {
-  warning_sign: "Don't pay or share any details yet. Look the registration number up yourself on SEBI's website, and only contact the adviser through the details in that record.",
-  records_match: "Before you pay, contact the adviser using the phone or email in SEBI's record, not the one in the message. Scammers often copy real advisers' names and numbers.",
-  cant_confirm: "Ask the sender for their SEBI registration number, then check it here or on SEBI's website before you pay anything.",
-};
-
-export const EXAMPLES = [
+/** Three made-up tips, one for each result. The names and numbers in the first two are rows of our sample list. */
+export const EXAMPLES: { id: Tone; text: string; label: Record<Lang, string>; expected: Record<Lang, string> }[] = [
   {
     id: "warning",
-    label: "Run example: A tip with a warning sign",
-    labelHi: "उदाहरण चलाएं: चेतावनी संकेत वाली टिप",
-    expected: "The phone number is not the one on the register",
-    expectedHi: "फ़ोन नंबर रजिस्टर से मेल नहीं खाता",
     text: "Research Analyst: Kiran Mehta Research INH990000201. Buy NSE: SMPLPOWER today. Guaranteed 40% returns. Call 98765 43210",
+    label: { en: "Run example: A tip with a warning sign", hi: "उदाहरण चलाएं: चेतावनी संकेत वाली टिप" },
+    expected: { en: "The phone number is not the one on the register", hi: "फ़ोन नंबर रजिस्टर से मेल नहीं खाता" },
   },
   {
     id: "match",
-    label: "Run example: A tip with a real NSE share",
-    labelHi: "उदाहरण चलाएं: असली NSE शेयर वाली टिप",
-    expected: "The share is on NSE's list",
-    expectedHi: "शेयर NSE की सूची में है",
     text: "Adviser: Asha Rao Advisory INA990000101 buy #INFY",
+    label: { en: "Run example: A tip with a real NSE share", hi: "उदाहरण चलाएं: असली NSE शेयर वाली टिप" },
+    expected: { en: "The share is on NSE's list", hi: "शेयर NSE की सूची में है" },
   },
   {
     id: "unknown",
-    label: "Run example: A tip we can't confirm",
-    labelHi: "उदाहरण चलाएं: जिसकी पुष्टि नहीं हो सकती",
-    expected: "It has no number or name we can look up",
-    expectedHi: "इसमें जांचने लायक कोई नंबर या नाम नहीं",
     text: "Guaranteed 40% monthly returns, join now",
+    label: { en: "Run example: A tip we can't confirm", hi: "उदाहरण चलाएं: जिसकी पुष्टि नहीं हो सकती" },
+    expected: { en: "It has no number or name we can look up", hi: "इसमें जांचने लायक कोई नंबर या नाम नहीं" },
   },
 ];
 
-export type Lang = "en" | "hi";
-
-export const HI = {
-  verdict: {
-    records_match: "रिकॉर्ड मेल खाते हैं",
-    warning_sign: "चेतावनी का संकेत",
-    cant_confirm: "पुष्टि नहीं हो सकी",
-  } as Record<Verdict, string>,
-  outcome: {
-    match: "रिकॉर्ड मेल खाते हैं",
-    warning: "चेतावनी का संकेत",
-    cant_confirm: "पुष्टि नहीं हो सकी",
-  } as Record<Outcome, string>,
-  claimType: {
-    sebi_registration: "SEBI पंजीकरण संख्या",
-    adviser_name: "सलाहकार या विश्लेषक का नाम",
-    listed_share: "संदेश में बताया गया शेयर",
-    contact_details: "फ़ोन, ईमेल, UPI या लिंक",
-  } as Record<ClaimType, string>,
-  safetyLine: "रिकॉर्ड मेल खाना सुरक्षा की गारंटी नहीं है।",
-  nextStepTitle: "आगे क्या करें",
-  nextStep: {
-    warning_sign: "अभी पैसे न भेजें और न ही कोई जानकारी साझा करें। SEBI की वेबसाइट पर खुद पंजीकरण संख्या जांचें और केवल रिकॉर्ड में दिए गए संपर्क से बात करें।",
-    records_match: "भुगतान करने से पहले SEBI रिकॉर्ड में दिए गए फ़ोन या ईमेल से सलाहकार की पुष्टि करें। ठग अक्सर असली सलाहकारों के नाम और नंबर की नकल करते हैं।",
-    cant_confirm: "भेजने वाले से उनकी SEBI पंजीकरण संख्या मांगें और भुगतान से पहले यहाँ या SEBI की वेबसाइट पर जांचें।",
-  } as Record<Verdict, string>,
-  doesNotProve: "यह क्या साबित नहीं करता:",
-  contradictionTitle: "एक ही संदेश में विरोधाभास",
-  upiTitle: "UPI भुगतान संकेत (प्रमाण नहीं)",
-  notCheckedTitle: "हमने क्या नहीं जांचा",
-  checkAnother: "एक और संदेश जांचें",
+// Written out here because the browser's own date formatter takes a moment to load, right when the page opens.
+const MONTHS: Record<Lang, string[]> = {
+  en: "Jan Feb Mar Apr May Jun Jul Aug Sept Oct Nov Dec".split(" "),
+  hi: "जनवरी फ़रवरी मार्च अप्रैल मई जून जुलाई अगस्त सितंबर अक्टूबर नवंबर दिसंबर".split(" "),
 };
 
-export const fmtDate = (iso: string | null | undefined) => {
-  if (!iso) return "unknown date";
-  const d = new Date(iso.length === 10 ? iso + "T00:00:00" : iso);
-  return Number.isNaN(d.getTime()) ? iso : d.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
-};
+/** 18 Dec 2026, or 18 दिसंबर 2026. A value that isn't a date ("Perpetual") is returned as it is. */
+export function fmtDate(iso: string | null | undefined, lang: Lang): string {
+  if (!iso) return lang === "hi" ? "तारीख पता नहीं" : "unknown date";
+  const d = new Date(iso.length === 10 ? `${iso}T00:00:00` : iso);
+  if (Number.isNaN(d.getTime())) return iso;
+  return `${d.getDate()} ${MONTHS[lang][d.getMonth()]} ${d.getFullYear()}`;
+}
+
+/** 9876543210 as people write it: 98765 43210. Anything that isn't an Indian mobile number is left alone. */
+export function fmtPhone(value: string): string {
+  const m = /^(\+?91)?([6-9]\d{4})(\d{5})$/.exec(value.replace(/[\s-]/g, ""));
+  return m ? `${m[1] ? "+91 " : ""}${m[2]} ${m[3]}` : value;
+}

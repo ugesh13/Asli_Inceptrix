@@ -5,7 +5,7 @@ import type { Outcome } from "../api/types";
 export interface SceneSignal { state: SceneState; outcomes: Outcome[]; }
 type Listener = (s: SceneSignal) => void;
 const listeners = new Set<Listener>();
-let current: SceneSignal = { state: "intro", outcomes: [] };
+let current: SceneSignal = { state: "idle", outcomes: [] };
 
 export const sceneBus = {
   get: () => current,

@@ -1,7 +1,7 @@
 import type { Tier } from "./config";
 import { TIERS } from "./config";
 
-/** Picks the scene tier once (prompt section 8). `?tier=a|b|c` overrides for testing. */
+/** Picks the scene tier once (DESIGN.md section 6). `?tier=a|b|c` overrides for testing. */
 export function pickTier(motionOn: boolean): Tier {
   const forced = new URLSearchParams(location.search).get("tier")?.toUpperCase();
   if (forced === "A" || forced === "B" || forced === "C") return forced;

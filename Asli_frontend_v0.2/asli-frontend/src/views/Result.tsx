@@ -1,225 +1,163 @@
-import { startTransition, useOptimistic, useState } from "react";
-import type { CheckResponse } from "../api/types";
-import { api, describeError } from "../api/client";
+import { useEffect, useMemo, useState } from "react";
+import type { CheckResponse, UpiSignal } from "../api/types";
+import { inLang } from "../api/hindi";
+import { LINKS } from "../config";
+import { useText } from "../env";
+import type { Strings } from "../i18n";
+import { scrollToEl } from "../motion/lenis";
+import { motionAllowed } from "../motion/prefs";
+import { useCopy } from "../ui/CopyButton";
 import { Icon } from "../ui/Icon";
+import { Ext } from "../ui/Links";
 import { Notice } from "../ui/Notice";
-import { CopyButton } from "../ui/CopyButton";
-import { downloadProofCard } from "../ui/ProofCard";
-import { removeHistory } from "../ui/history";
-import { CLAIM_TYPE, OUTCOME_CLASS, OUTCOME_ICON, OUTCOME_WORD, VERDICT_CLASS, fmtDate } from "./labels";
-import { STRINGS, type Lang } from "../i18n";
+import { ClaimRow } from "./ClaimRow";
+import { SavedCard } from "./SavedCard";
+import { TONE, fmtDate } from "./labels";
+import { markUp, shorten } from "./marks";
+import { shareText } from "./share";
+import type { Check } from "./useCheck";
 
-/** Record fields come from a scammer's message or a register: always rendered as text. */
-function Record({ rec }: { rec: Record<string, unknown> }) {
-  const entries = Object.entries(rec).filter(([, v]) => v !== null && v !== "");
-  if (!entries.length) return null;
+const LONG = 700; // characters of the message shown before "Show the whole message"
+
+/** The advice that fits: "look the number up" makes no sense when the message gave no number. */
+function stepsFor(res: CheckResponse, S: Strings) {
+  const hasNumber = res.results.some((r) => r.claim_type === "sebi_registration");
+  if (hasNumber) return S.next[res.verdict];
+  return res.verdict === "warning_sign" ? [S.next.warning_sign[0], ...S.next.cant_confirm.slice(0, 2)] : S.next.cant_confirm;
+}
+
+/** The person's own message under UV light: what we checked is boxed, and each box leads to its result. */
+function Reading({ message, res, hot, setHot }: { message: string; res: CheckResponse; hot: number | null; setHot: (i: number | null) => void }) {
+  const { S } = useText();
+  const [whole, setWhole] = useState(false);
+  const pieces = useMemo(() => markUp(message, res), [message, res]);
+  const start = useMemo(() => shorten(pieces, LONG), [pieces]);
+  if (!pieces.some((p) => p.claim !== undefined)) return null;
+  const open = (id: string) => { const row = document.getElementById(id); if (!row) return; scrollToEl(row, motionAllowed()); row.querySelector<HTMLElement>("h4, h3")?.focus({ preventScroll: true }); };
   return (
-    <dl className="rec">
-      {entries.map(([k, v]) => (
-        <div key={k} style={{ display: "contents" }}>
-          <dt>{k.replace(/_/g, " ")}</dt>
-          <dd className="tnum">{typeof v === "object" ? JSON.stringify(v) : String(v)}</dd>
-        </div>
-      ))}
-    </dl>
+    <section className="reading" aria-labelledby="read-title">
+      <h3 id="read-title">{S.readTitle}</h3>
+      <p className="reading-hint">{S.readHint}</p>
+      <p className="reading-text">
+        {(whole ? pieces : start).map((p, i) => {
+          if (p.claim === undefined) return <span key={i}>{p.text}</span>;
+          const n = p.claim, tone = p.outcome ? TONE[p.outcome] : "note";
+          return (
+            <button key={i} type="button" className={`mark tone-${tone} ${n === hot ? "is-hot" : ""}`} onClick={() => open(n === "upi" ? "upi" : `claim-${n}`)}
+              onPointerEnter={() => n !== "upi" && setHot(n)} onPointerLeave={() => setHot(null)} onFocus={() => n !== "upi" && setHot(n)} onBlur={() => setHot(null)}>
+              <Icon name={tone === "note" ? "rupee" : tone} size={18} /><span className="sr-only">{p.outcome ? S.outcomeWord[p.outcome] : S.upiTitle}: </span>{p.text}
+            </button>
+          );
+        })}
+      </p>
+      {start !== pieces && <button type="button" className="btn btn-text" aria-expanded={whole} onClick={() => setWhole(!whole)}>{whole ? S.readLess : S.readMore}</button>}
+    </section>
   );
 }
 
-export function Result({ data, headingRef, onAgain, motion, lang = "en", isExample = false }: {
-  data: CheckResponse; headingRef: React.RefObject<HTMLHeadingElement | null>; onAgain: () => void; motion: boolean; lang?: Lang; isExample?: boolean;
-}) {
-  const t = STRINGS[lang];
-  const vClass = VERDICT_CLASS[data.verdict];
-  const [deleted, setDeleted] = useState(false);
-  const [optimisticDeleted, setOptimisticDeleted] = useOptimistic(deleted);
-  const [delError, setDelError] = useState<string | null>(null);
-  const [deleting, setDeleting] = useState(false);
-  const [savedConfirmed, setSavedConfirmed] = useState(false);
-  const [dismissWarn, setDismissWarn] = useState(false);
-
-  const downloadCredsTxt = () => {
-    if (!data.stored) return;
-    const body = [
-      "Asli — Saved Check Credentials",
-      `Check ID: ${data.stored.check_id}`,
-      `Access token: ${data.stored.access_token}`,
-      `Expires: ${data.stored.expires_at}`,
-      "",
-      "Warning: Keep this file private. Anyone with both values can view or delete this check.",
-    ].join("\n");
-    const blob = new Blob([body], { type: "text/plain;charset=utf-8" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `asli-check-${data.stored.check_id.slice(0, 8)}.txt`;
-    a.click();
-    URL.revokeObjectURL(url);
-  };
-
-  const handleAgain = () => {
-    if (data.stored && !deleted && !savedConfirmed) {
-      setDismissWarn(true);
-      return;
-    }
-    setDismissWarn(false);
-    onAgain();
-  };
-
-  const del = () => {
-    if (!data.stored || deleting) return; // no duplicate deletes
-    const { check_id, access_token } = data.stored;
-    setDelError(null);
-    setDeleting(true);
-    startTransition(async () => {
-      setOptimisticDeleted(true); // shown as deleted at once; rolled back below if the server refuses
-      try {
-        await api.deleteCheck(check_id, access_token);
-        removeHistory(check_id);
-        startTransition(() => setDeleted(true));
-      } catch (e) {
-        const err = describeError(e);
-        setDelError(`${err.title} The check was not deleted. ${err.body}`.trim());
-      } finally {
-        setDeleting(false);
-      }
-    });
-  };
-
+function Upi({ signals }: { signals: UpiSignal[] }) {
+  const { lang, S } = useText();
   return (
-    <section id="result" className="result wrap" aria-labelledby="verdict-heading">
-      <div className="grid12">
-        <div className={`sheet glass ${motion ? "sheet-enter" : ""}`}>
-          <div className="verdict-head">
-            <span className={`verdict-word ${vClass}`}><Icon name={vClass} size={44} /></span>
-            <h2 id="verdict-heading" ref={headingRef} tabIndex={-1} className={`verdict-word ${vClass} ${motion ? "sweep" : ""}`}>
-              {t.verdictLabel[data.verdict]}
-            </h2>
-            {isExample && <span className="example-tag">{t.exampleTag}</span>}
-          </div>
-          <p className="summary">{data.summary}</p>
-          {data.verdict === "records_match" && <p className="safety-line">{t.safetyLine}</p>}
-          {data.data_notice && <Notice tone="amber" title="About the data">{data.data_notice}</Notice>}
-          {data.contradictions && data.contradictions.length > 0 && (
-            <div style={{ marginTop: 12 }}>
-              <Notice tone="coral" title={t.contradictionTitle}>
-                <p>{data.contradictions.join(" ")}</p>
-                <div className="flow-nodes" style={{ marginTop: 8 }}>
-                  <span>{t.flowMessage}</span>
-                  <span aria-hidden="true">→</span>
-                  <span>{t.flowClaims}</span>
-                  <span aria-hidden="true">→</span>
-                  <span>{t.flowRecords}</span>
-                  <span aria-hidden="true">→</span>
-                  <strong>{t.flowMismatch}</strong>
-                </div>
-              </Notice>
-            </div>
-          )}
-          {data.upi_signals && data.upi_signals.length > 0 && (
-            <div style={{ marginTop: 12 }}>
-              <Notice tone="amber" title={t.upiTitle}>
-                {data.upi_signals.map((u) => `${u.upi_id}: ${u.note}`).join(" ")}
-              </Notice>
-            </div>
-          )}
+    <section id="upi" className="sheet upi" aria-labelledby="upi-title">
+      <h3 id="upi-title" tabIndex={-1}><Icon name="rupee" size={22} />{S.upiTitle}</h3>
+      {signals.map((u) => <div key={u.upi_id}><p className="upi-id">{u.upi_id}</p><p>{inLang(u.note, lang)}</p></div>)}
+      <Ext href={LINKS.sebiCheck} className="btn">{S.upiCheckBtn}</Ext>
+    </section>
+  );
+}
 
-          {data.results.length === 0 ? (
-            <div style={{ marginTop: 24 }}>
-              <Notice tone="plain" title="We couldn't find anything we can check in this message.">
-                There was no SEBI registration number, share name, phone number, email, UPI ID or link in it. Promises like
-                "guaranteed returns" can't be checked against a list, and SEBI-registered advisers are not allowed to guarantee returns.
-              </Notice>
-            </div>
-          ) : (
-            <ol className="cards" aria-label="Result for each claim">
-              {data.results.map((r, i) => {
-                const oc = OUTCOME_CLASS[r.outcome];
-                return (
-                  <li key={i} className={`card ${oc}`} style={motion ? { animationDelay: `${60 * i + 120}ms` } : undefined}>
-                    <div className="card-head">
-                      <span className="outcome"><Icon name={OUTCOME_ICON[r.outcome]} />{t.outcomeWord[r.outcome] ?? OUTCOME_WORD[r.outcome]}</span>
-                      <span className="claim-type">{t.claimType[r.claim_type] ?? CLAIM_TYPE[r.claim_type] ?? r.claim_type}</span>
-                    </div>
-                    <p className="claimed">{r.claimed}</p>
-                    <p className="explain">{r.explanation}</p>
-                    {r.evidence && (
-                      <p style={{ marginTop: 8 }}>
-                        <span className={`source-chip ${r.evidence.is_sample_data ? "sample" : "official"}`}>
-                          <Icon name={r.evidence.is_sample_data ? "unknown" : "match"} />
-                          {r.evidence.source}: {r.evidence.is_sample_data ? t.sourceSample : `${t.sourceOfficial}, ${fmtDate(r.evidence.dataset_as_of)}`}
-                        </span>
-                      </p>
-                    )}
-                    <p className="small muted" style={{ marginTop: 6 }}>
-                      {t.doesNotProve} {r.limits}
-                    </p>
-                    <details className="evidence">
-                      <summary>{t.evidenceSummary}</summary>
-                      <div className="ev-body">
-                        {r.evidence ? (
-                          <p className="small">
-                            Source: {r.evidence.source}. Our copy is dated <span className="tnum">{fmtDate(r.evidence.dataset_as_of)}</span>
-                            {r.evidence.is_sample_data ? ". This is SAMPLE data, made up for the prototype." : "."}
-                          </p>
-                        ) : <p className="small muted">No record was used for this claim.</p>}
-                        {r.evidence?.record && <Record rec={r.evidence.record} />}
-                        <p className="small"><strong>Limits:</strong> {r.limits}</p>
-                      </div>
-                    </details>
-                  </li>
-                );
-              })}
-            </ol>
-          )}
+function Actions({ res, at, onAgain }: { res: CheckResponse; at: string; onAgain: () => void }) {
+  const { lang, S } = useText();
+  const { state, copy } = useCopy();
+  const [canShare, setCanShare] = useState(false);
+  const [image, setImage] = useState<"done" | "failed" | null>(null);
+  useEffect(() => setCanShare(typeof navigator.share === "function" && matchMedia("(pointer: coarse)").matches), []);
+  const text = shareText(res, lang, location.origin, at);
+  const share = async () => {
+    if (canShare) { try { await navigator.share({ text }); return; } catch (e) { if ((e as DOMException).name === "AbortError") return; } }
+    await copy(text);
+  };
+  const saveImage = async () => {
+    setImage(null);
+    try { await (await import("../ui/ProofCard")).saveProofCard(res, lang, at); setImage("done"); } catch { setImage("failed"); }
+  };
+  return (
+    <div className="actions">
+      <button type="button" className="btn btn-primary btn-block" onClick={onAgain}>{S.checkAnother}</button>
+      <button type="button" className={`btn ${state}`} onClick={() => void share()}><Icon name={state === "copied" ? "tick" : canShare ? "share" : "copy"} />{state === "copied" ? S.copied : canShare ? S.shareBtn : S.copyResultBtn}</button>
+      <button type="button" className="btn" onClick={() => void saveImage()}><Icon name="image" />{S.imageBtn}</button>
+      <button type="button" className="btn" onClick={() => window.print()}><Icon name="print" />{S.printBtn}</button>
+      <p className="small muted" role="status">{state === "copied" ? S.copyResultDone : image === "done" ? S.imageDone : image === "failed" ? S.imageFailed : ""}</p>
+      {state === "failed" && <label className="copy-self"><span className="small">{S.copyFailed}</span><textarea readOnly rows={5} value={text} onFocus={(e) => e.target.select()} /></label>}
+    </div>
+  );
+}
 
-          <Notice tone="cyan" title={t.nextStepTitle}>{t.nextStep[data.verdict]}</Notice>
-          {dismissWarn && data.stored && !deleted && !savedConfirmed && (
-            <div style={{ marginTop: 12 }}>
-              <Notice tone="amber" live title={t.savedNeedConfirm} />
-            </div>
-          )}
-          <div className="next-steps" style={{ display: "flex", flexWrap: "wrap", gap: 12 }}>
-            <button type="button" className="btn btn-primary" onClick={handleAgain}>{t.checkAnother}</button>
-            <button type="button" className="btn" onClick={() => downloadProofCard(data)}>{t.downloadProof}</button>
-            <button type="button" className="btn" onClick={() => window.print()}>{t.printPdf}</button>
-          </div>
-          <p className="disclaimer small muted">{data.disclaimer}</p>
+export function Result({ c }: { c: Check }) {
+  const { lang, S } = useText();
+  const [hot, setHot] = useState<number | null>(null);
+
+  // On paper there is nothing to click, so every "Evidence and limits" is opened first.
+  useEffect(() => {
+    const opened: HTMLDetailsElement[] = [];
+    const before = () => document.querySelectorAll<HTMLDetailsElement>("#result details:not([open])").forEach((d) => { d.open = true; opened.push(d); });
+    const after = () => opened.splice(0).forEach((d) => { d.open = false; });
+    addEventListener("beforeprint", before); addEventListener("afterprint", after);
+    return () => { removeEventListener("beforeprint", before); removeEventListener("afterprint", after); };
+  }, []);
+
+  if (!c.done) return null;
+  const { res, message, example, at } = c.done;
+  const tone = TONE[res.verdict], say = (s: string) => inLang(s, lang), upi = res.upi_signals ?? [];
+  return (
+    <section id="result" className={`result wrap tone-${tone}`} aria-labelledby="verdict-heading">
+      <div className="verdict" key={at}>
+        <div className="result-seal" data-stage="result" aria-hidden="true"><i className="seal-css"><Icon name={tone} size={56} /></i></div>
+        <div className="verdict-text">
+          <p className="print-only"><span>{S.shareHead(fmtDate(at, lang))}</span><span>{location.host}</span></p>
+          {example && <p className="example-tag">{S.exampleTag}</p>}
+          <h2 id="verdict-heading" tabIndex={-1}>{S.verdictLabel[res.verdict]}</h2>
+          <p className="verdict-summary">{say(res.summary)}</p>
+          {res.contradictions?.map((x) => <p key={x} className="finding">{say(x)}</p>)}
+          {res.results.some((r) => r.outcome === "match") && <p className="safety-line">{S.safetyLine}</p>}
         </div>
+        {res.data_notice && <Notice tone="amber" title={S.dataTitle}>{say(res.data_notice)}</Notice>}
+      </div>
 
-        <aside className="side" aria-label="More about this check">
-          <div className="result-seal" data-stage="result" aria-hidden="true"><i className={`seal-css ${vClass}`}><Icon name={vClass} size={64} /></i></div>
-          {data.not_checked.length > 0 && (
-            <div className="side-card glass">
-              <h2>{t.notCheckedTitle}</h2>
-              <ul>{data.not_checked.map((n, i) => <li key={i}>{n}</li>)}</ul>
-            </div>
-          )}
-          {data.save_failed && <Notice tone="amber" title={t.saveFailedTitle}>{t.saveFailedBody}</Notice>}
-          {data.stored && (
-            <div className="side-card glass">
-              <h2>{optimisticDeleted ? t.savedDeletedTitle : t.savedTitle}</h2>
-              {optimisticDeleted ? (
-                <p style={{ marginTop: 12 }}>{deleted ? "It's gone from our server." : "Deleting…"}</p>
-              ) : (
-                <>
-                  <p className="small" style={{ marginTop: 12 }}><strong>{t.savedWarn}</strong> {t.savedHowToKeep}</p>
-                  <div className="token-row"><span className="small muted">{t.savedIdLabel}</span>
-                    <div className="row"><code className="tnum">{data.stored.check_id}</code><CopyButton text={data.stored.check_id} label="check ID" /></div></div>
-                  <div className="token-row"><span className="small muted">{t.savedTokenLabel}</span>
-                    <div className="row"><code>{data.stored.access_token}</code><CopyButton text={data.stored.access_token} label="access token" /></div></div>
-                  <button type="button" className="btn btn-block" style={{ marginTop: 12 }} onClick={downloadCredsTxt}>{t.savedDownloadTxt}</button>
-                  <label className="check" style={{ marginTop: 8 }}>
-                    <input type="checkbox" checked={savedConfirmed} onChange={(e) => { setSavedConfirmed(e.target.checked); if (e.target.checked) setDismissWarn(false); }} />
-                    <span className="small">{t.savedConfirmTick}</span>
-                  </label>
-                  <p className="small muted" style={{ marginTop: 8 }}>Deleted automatically on <span className="tnum">{fmtDate(data.stored.expires_at)}</span>.</p>
-                  <button type="button" className="btn btn-danger btn-block" style={{ marginTop: 12 }} onClick={del} aria-disabled={deleting}>Delete this saved check</button>
-                </>
-              )}
-              {delError && <div style={{ marginTop: 12 }}><Notice tone="coral" live title="Couldn't delete">{delError}</Notice></div>}
-            </div>
-          )}
-        </aside>
+      <div className="result-side">
+        <section className="next" aria-labelledby="next-title">
+          <h3 id="next-title">{S.nextTitle}</h3>
+          <ol>{stepsFor(res, S).map((s) => <li key={s.text}><span>{s.text}</span>{s.link && <Ext href={LINKS[s.link]}>{S.link[s.link]}</Ext>}</li>)}</ol>
+          <p className="paid"><strong>{S.paidTitle}</strong> {S.paidBody} <Ext href={LINKS.helpline}>{S.paidCall}</Ext></p>
+        </section>
+        {res.save_failed && <Notice tone="amber" title={S.saveFailedTitle}>{S.saveFailedBody}</Notice>}
+        {res.stored && <SavedCard key={res.stored.check_id} info={res.stored} done={c.done} c={c} />}
+        <Actions res={res} at={at} onAgain={c.again} />
+      </div>
+
+      <div className="result-main">
+        {message !== null && <Reading key={at} message={message} res={res} hot={hot} setHot={setHot} />}
+        {res.results.length > 0 ? (
+          <section className="sheet claims" aria-labelledby="claims-title">
+            <h3 id="claims-title">{S.claimsTitle}</h3>
+            <ol>{res.results.map((r, i) => <ClaimRow key={i} id={`claim-${i}`} r={r} hot={hot === i} onHot={(on) => setHot(on ? i : null)} />)}</ol>
+          </section>
+        ) : (
+          <section className="sheet nothing-found" aria-labelledby="empty-title">
+            <h3 id="empty-title">{S.emptyTitle}</h3>
+            <p>{S.emptyLead}</p>
+            <ul>{S.emptyList.map((x) => <li key={x}>{x}</li>)}</ul>
+            <p>{S.emptyNote}</p>
+            <p><a href="/#signs" data-link>{S.emptySigns}</a></p>
+          </section>
+        )}
+        {upi.length > 0 && <Upi signals={upi} />}
+      </div>
+
+      <div className="result-more">
+        <h3>{S.notCheckedTitle}</h3>
+        <ul>{res.not_checked.map((n) => <li key={n}>{say(n)}</li>)}</ul>
+        <p className="disclaimer small muted">{say(res.disclaimer)}</p>
       </div>
     </section>
   );

@@ -11,8 +11,8 @@ VERDICT_LABEL = {"records_match": "Records match", "warning_sign": "Warning sign
 
 class CheckTextRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    text: str = Field(min_length=1, max_length=20000)
-    store_with_consent: bool = False  # default: nothing is stored
+    text: str = Field(min_length=1)  # upper limits: the 32 KB body cap, then max_text_chars in the route
+    store_with_consent: bool = Field(default=False, strict=True)  # nothing is stored without a real `true`
 
 
 class Claims(BaseModel):
@@ -37,6 +37,7 @@ class Evidence(BaseModel):
 class ClaimResult(BaseModel):
     claim_type: Literal["sebi_registration", "adviser_name", "listed_share", "contact_details"]
     claimed: str
+    in_message: list[str] = Field(default_factory=list)  # what the message says, value by value; never stored
     outcome: Outcome
     reason_code: str
     explanation: str
@@ -56,3 +57,4 @@ class CheckResponse(BaseModel):
     disclaimer: str
     extracted_by: Literal["rules", "vision_model"]
     stored: dict | None = None
+    save_failed: bool = False  # asked to save it, but that didn't work; the answer itself still stands

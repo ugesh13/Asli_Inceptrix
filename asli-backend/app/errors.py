@@ -3,7 +3,7 @@ import logging
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 log = logging.getLogger("asli.errors")
@@ -47,6 +47,10 @@ def install_error_handlers(app: FastAPI) -> None:
 
     @app.exception_handler(StarletteHTTPException)
     async def _http(request: Request, exc: StarletteHTTPException):
+        page = getattr(request.app.state, "not_found_page", None)
+        wants_page = "text/html" in request.headers.get("accept", "") and not request.url.path.startswith("/v1/")
+        if exc.status_code == 404 and page and wants_page:
+            return FileResponse(page, status_code=404)
         code, msg = DEFAULT_MESSAGES.get(exc.status_code, ("error", "Error."))
         return JSONResponse(error_body(request, exc.status_code, code, msg),
                             status_code=exc.status_code, headers=getattr(exc, "headers", None))

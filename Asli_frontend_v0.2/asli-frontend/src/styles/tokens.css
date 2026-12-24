@@ -1,4 +1,4 @@
-/* Tokens. DESIGN.md explains the choices; change both together. */
+/* Tokens. DESIGN.md explains the choices: change that first, then this file. */
 @font-face {
   font-family: "Anek Latin";
   src: url("../fonts/anek-latin.woff2") format("woff2");
@@ -6,56 +6,79 @@
   font-stretch: 100% 125%;
   font-display: swap;
 }
+/* Stand in until Anek Latin has arrived. Scaled to its widths and height, so lines break in the same places and nothing jumps. */
+@font-face { font-family: "Anek Stand-in"; src: local("Roboto"), local("Arial"); font-weight: 400 500; font-stretch: 100%; size-adjust: 93.3%; ascent-override: 96.4%; descent-override: 21.4%; line-gap-override: 0%; }
+@font-face { font-family: "Anek Stand-in"; src: local("Roboto Bold"), local("Arial Bold"); font-weight: 600 800; font-stretch: 100%; size-adjust: 90.5%; ascent-override: 99.4%; descent-override: 22.1%; line-gap-override: 0%; }
+@font-face { font-family: "Anek Stand-in"; src: local("Roboto Bold"), local("Arial Bold"); font-weight: 600 800; font-stretch: 125%; size-adjust: 117.5%; ascent-override: 76.6%; descent-override: 17%; line-gap-override: 0%; }
 
 :root {
+  /* Security paper */
   --bg: #dad5f0;
-  --bg-rgb: 218, 213, 240;
   --surface: #f3f0fc;
+  --sheet: #fbfaff;
   --raised: #ffffff;
+  --hair: #cfc7ea;
   --rule: #b3a9db;
   --control-edge: #7a6cb8;
+
+  /* Ink and foil */
   --text: #1d1447;
   --text-muted: #51487a;
   --accent: #3b1fa8;
-  --accent-ink: #ffffff;
   --cta: #ffb000;
+  --cta-hover: #ffc23d;
+  --hover: rgba(59, 31, 168, 0.09);
+  --focus: var(--accent);
+
+  /* The three results. Never colour alone: an icon and a word always go with it. */
   --match: #005a78;
   --warning: #b0102f;
   --unknown: #7d4700;
-  --sample: #7d4700;
-  --well: rgba(255, 255, 255, 0.62);
-  --hover: rgba(59, 31, 168, 0.1);
+  --match-tint: #e0f1f6;
+  --warning-tint: #fde8ec;
+  --unknown-tint: #fff3da;
+  --info-tint: #e9e5fb;
 
+  /* The same paper under UV light */
   --uv: #160a3a;
   --uv-text: #efeaff;
   --uv-muted: #c3b8f0;
+  --uv-hair: rgba(200, 185, 255, 0.28);
   --uv-lime: #c8ff4d;
+  --uv-hot: #ff9db0;
+  --uv-amber: #ffcf7a;
+  --uv-aqua: #8feaff;
 
-  --glass-fill: linear-gradient(135deg, rgba(255, 255, 255, 0.72), rgba(255, 255, 255, 0.46));
-  --glass-edge: rgba(255, 255, 255, 0.85);
-  --glass-hi: inset 0 1px 0 #fff, inset 0 -1px 0 rgba(122, 108, 184, 0.25);
-  --glass-shadow: 0 1px 2px rgba(45, 24, 120, 0.12), 0 28px 60px -28px rgba(45, 24, 120, 0.45);
-  --glass-blur: blur(18px) saturate(160%);
+  /* Glass: only for the header and the form, the two things that lie on top of the paper */
+  --glass-fill: linear-gradient(135deg, rgba(255, 255, 255, 0.78), rgba(255, 255, 255, 0.52));
+  --glass-edge: rgba(255, 255, 255, 0.9);
+  --glass-shadow: inset 0 1px 0 #fff, 0 1px 2px rgba(45, 24, 120, 0.12), 0 28px 60px -28px rgba(45, 24, 120, 0.45);
+  --glass-blur: blur(16px) saturate(150%);
+  --sheet-shadow: 0 1px 1px rgba(45, 24, 120, 0.08), 0 26px 50px -34px rgba(45, 24, 120, 0.55);
 
-  --font: "Anek Latin", "Nirmala UI", "Noto Sans Devanagari", "Kohinoor Devanagari", system-ui, sans-serif;
-  --fs-display: clamp(3rem, 6vw, 6rem);
-  --fs-verdict: clamp(2.25rem, 4.4vw, 4rem);
-  --fs-h2: clamp(2rem, 3.7vw, 3.5rem);
+  /* Engraved waves, the edge of a banknote. One tile, tinted by the element's background. */
+  --engrave: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='52' height='22'%3E%3Cpath fill='none' stroke='%23000' stroke-width='.8' d='M-2 9.1 1 12 4 14.7 7 17 10 18.5 13 19 16 18.5 19 17 22 14.7 25 12 28 9.1 31 6.5 34 4.4 37 3.2 40 3.1 43 3.9 46 5.7 49 8.2 52 11M-2 17.8 1 18.8 4 18.9 7 17.9 10 16.1 13 13.5 16 10.7 19 7.9 22 5.5 25 3.8 28 3 31 3.3 34 4.6 37 6.7 40 9.4 43 12.3 46 15 49 17.2 52 18.6M-2 17.2 1 15 4 12.3 7 9.4 10 6.7 13 4.6 16 3.3 19 3 22 3.8 25 5.5 28 7.9 31 10.7 34 13.6 37 16.1 40 17.9 43 18.9 46 18.8 49 17.7 52 15.8M-2 8.1 1 5.7 4 3.9 7 3.1 10 3.2 13 4.4 16 6.5 19 9.1 22 12 25 14.7 28 17 31 18.5 34 19 37 18.5 40 17 43 14.7 46 11.9 49 9.1 52 6.4M-2 3 1 3.7 4 5.3 7 7.6 10 10.4 13 13.3 16 15.8 19 17.8 22 18.8 25 18.9 28 17.9 31 16 34 13.5 37 10.6 40 7.8 43 5.4 46 3.8 49 3 52 3.3'/%3E%3C/svg%3E");
+
+  --font: "Anek Latin", "Anek Stand-in", "Nirmala UI", "Noto Sans Devanagari", "Kohinoor Devanagari", system-ui, sans-serif;
+  --fs-display: clamp(3rem, 5.3vw, max(5rem, 3.7vw));
+  --fs-verdict: clamp(2rem, 9.6vw, 5.5rem);
+  --fs-h2: clamp(2rem, 3.4vw, 3.25rem);
   --fs-h3: 1.375rem;
   --fs-lead: 1.25rem;
   --fs-body: 1.0625rem;
   --fs-small: 0.9375rem;
 
-  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px; --s7: 48px; --s8: 72px; --s9: 112px;
-  --r-control: 12px;
-  --r-panel: 28px;
-  --r-card: 16px;
+  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px; --s7: 48px; --s8: 72px; --s9: 88px;
+  --r-sheet: 8px;
+  --r-control: 14px;
+  --r-glass: 28px;
   --tap: 48px;
 
   --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --page: clamp(1440px, 75vw, 1760px);
   --margin: 72px;
   --gutter: 24px;
   --header-h: 88px;
 }
 @media (max-width: 1279px) { :root { --margin: 32px; } }
-@media (max-width: 1023px) { :root { --margin: 16px; --gutter: 16px; --header-h: 72px; --s9: 80px; } }
+@media (max-width: 1023px) { :root { --margin: 16px; --gutter: 16px; --header-h: 72px; --s9: 64px; --fs-display: clamp(2rem, 11.3vw, 5.5rem); --fs-lead: 1.1875rem; } }

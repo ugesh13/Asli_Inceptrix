@@ -14,9 +14,13 @@
   "ratelimits": [{ "name": "LIMITER", "namespace_id": "3001", "simple": { "limit": 30, "period": 60 } }],
   "triggers": { "crons": ["17 3 * * *"] },
   "observability": {
-    "enabled": true,
-    "traces": {
-      "enabled": true
-    }
+    "logs": {
+      "enabled": true,
+      // Off on purpose: Cloudflare's own request logs keep each visitor's IP address, and the Privacy
+      // page says we don't. handler.js writes one line per request without it.
+      "invocation_logs": false
+    },
+    "traces": { "enabled": true },
+    "redact_query_string": true
   }
 }

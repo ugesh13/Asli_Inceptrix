@@ -1,18 +1,31 @@
-"""Text normalisation shared by extraction, loading and matching."""
+"""Text normalisation shared by extraction, loading and matching.
+
+asli-cf-worker/rules.js mirrors this file. tests/engine/golden.json fails if they drift apart.
+"""
 import re
 import unicodedata
 
-_ZERO_WIDTH = dict.fromkeys(map(ord, "\u200b\u200c\u200d\u2060\ufeff\u00ad"), None)
-_CONTROL = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
-_NAME_NOISE = re.compile(r"\b(mr|mrs|ms|dr|shri|smt|m/s|pvt|private|ltd|limited|llp|co|company|"
+# Characters that print nothing but split a number or name in two: soft hyphen, zero-width
+# characters, and the marks that change reading direction.
+_INVISIBLE = dict.fromkeys(
+    [0x00AD, 0x061C, 0x180E, 0xFEFF, *range(0x200B, 0x2010), *range(0x202A, 0x202F),
+     *range(0x2060, 0x2065), *range(0x2066, 0x206A)], None)
+# Digits typed on an Indian-language keyboard (Hindi, Bengali, Punjabi, Gujarati, Odia, Tamil,
+# Telugu, Kannada, Malayalam) read as 0-9.
+_INDIC_DIGITS = {zero + d: str(d)
+                 for zero in (0x0966, 0x09E6, 0x0A66, 0x0AE6, 0x0B66, 0x0BE6, 0x0C66, 0x0CE6, 0x0D66)
+                 for d in range(10)}
+_LINE_BREAK = re.compile("\r\n|[\r\x0b\x0c\x85\u2028\u2029]")
+_CONTROL = re.compile(r"[\x00-\x09\x0e-\x1f\x7f-\x9f\u1680]")
+_NAME_NOISE = re.compile(r"\b(mr|mrs|ms|dr|shri|smt|pvt|private|ltd|limited|llp|co|company|"
                          r"the|and|india|investment|advisers?|advisors?|research|analysts?|"
                          r"services|consultants?|consultancy)\b")
 
 
 def clean_text(text: str, max_chars: int) -> str:
-    """NFKC (folds look-alike full-width chars), strip zero-width and control characters."""
-    t = unicodedata.normalize("NFKC", text).translate(_ZERO_WIDTH)
-    t = _CONTROL.sub(" ", t)
+    """NFKC (folds look-alike full-width characters), then drop what a reader can't see."""
+    t = unicodedata.normalize("NFKC", text).translate(_INVISIBLE)
+    t = _CONTROL.sub(" ", _LINE_BREAK.sub("\n", t)).translate(_INDIC_DIGITS)
     return t[:max_chars]
 
 
@@ -38,7 +51,7 @@ def names_match(a: str, b: str) -> bool:
 
 
 def digits(s: str) -> str:
-    d = re.sub(r"\D", "", s or "")
+    d = re.sub(r"[^0-9]", "", s or "")
     return d[-10:] if len(d) >= 10 else d
 
 

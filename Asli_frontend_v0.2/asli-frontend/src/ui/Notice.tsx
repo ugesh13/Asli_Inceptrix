@@ -1,19 +1,19 @@
 import type { ReactNode } from "react";
-import { Icon } from "./Icon";
+import { Icon, type IconName } from "./Icon";
 
-type Tone = "amber" | "coral" | "cyan" | "plain";
-const ICON = { amber: "unknown", coral: "warning", cyan: "info", plain: "info" } as const;
+export type NoticeTone = "amber" | "coral" | "info";
+const ICON: Record<NoticeTone, IconName> = { amber: "unknown", coral: "warning", info: "info" };
 
-/** Inline banner. Never a toast that disappears (DESIGN.md). */
+/** A tinted slip in the flow of the page. It never floats and never disappears by itself. */
 export function Notice({ tone, title, children, actions, icon, live }: {
-  tone: Tone; title?: string; children?: ReactNode; actions?: ReactNode; icon?: "offline"; live?: boolean;
+  tone: NoticeTone; title?: string; children?: ReactNode; actions?: ReactNode; icon?: IconName; live?: boolean;
 }) {
   return (
     <div className={`notice ${tone}`} role={live ? (tone === "coral" ? "alert" : "status") : undefined}>
       <Icon name={icon ?? ICON[tone]} />
       <div>
-        {title && <p style={{ fontWeight: 600 }}>{title}</p>}
-        {children && <div className="muted" style={{ color: "var(--text)" }}>{children}</div>}
+        {title && <p className="notice-title">{title}</p>}
+        {children && <div className="notice-body">{children}</div>}
         {actions && <div className="notice-actions">{actions}</div>}
       </div>
     </div>

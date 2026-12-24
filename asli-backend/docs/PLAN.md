@@ -1,12 +1,15 @@
 # Implementation plan
 
-| When | Step | Status |
-|---|---|---|
-| 18 Dec | Schema, loaders, SEBI/NSE lookups, verdict rules, API, security, tests | Done (this zip, sample data) |
-| 18–20 Dec | Get real lists: run `scripts/fetch_nse.py`; build the SEBI CSV (DATA_SOURCES.md); load with `--as-of` | To do |
-| 21–22 Dec | Screenshot path: set `ANTHROPIC_API_KEY`, `ASLI_VISION_ENABLED=true`; test on 20 real screenshots; measure latency | To do |
-| 23 Dec | Frontend v1 (see FRONTEND_NEXT.md) calling `/v1/check` | To do |
-| 24 Dec | Labelled sample set (SEBI warnings, news cases), two reviewers, list every miss; record demo; submit by 23:59 IST | To do |
-| Finals (19–20 Feb 2027) | Payee (@valid UPI) and domain checks, nightly sync job, Redis limiter, WhatsApp bot spike | Planned |
+| When | Step | Status on 24 Dec 2026 |
+| --- | --- | --- |
+| 18 Dec | Schema, loaders, lookups, rules, API, security, tests | Done |
+| 18–20 Dec | Real lists | NSE: done (2,658 shares, dated 18 Dec 2026). SEBI: still a sample, there is no single file to download |
+| 21–22 Dec | Screenshots: set a key, try 20 real screenshots, measure the time | Code and 13 tests done. Never run against the real API: needs a key |
+| 23 Dec | Website v1 | Done, in English and Hindi, live on Cloudflare |
+| 24 Dec | Labelled set of real messages (SEBI warnings, news cases), two reviewers, list every miss | To do |
+| 24 Dec | Record the demo, submit by 23:59 IST | The team |
+| By 1 Jan 2027 | Refresh the NSE list, then at least every 14 days (DATA_SOURCES.md) | To do |
+| Finals (19–20 Feb 2027) | Look up UPI IDs and links, refresh the lists every night, Redis limiter if this backend goes public, WhatsApp bot trial | Planned |
 
-Order rule: one feature at a time, tests and `pip-audit` green before the next.
+Rule for the order: one feature at a time, with tests and `pip-audit` clean before the next. (One Pillow advisory has no
+fix yet: SECURITY.md.)

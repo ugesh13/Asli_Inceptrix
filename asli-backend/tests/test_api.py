@@ -70,6 +70,24 @@ def test_unknown_fields_rejected(client):
     assert r.status_code == 400 and r.json()["error"]["details"][0]["problem"] == "extra_forbidden"
 
 
+def test_very_long_text_is_413_too(client):
+    """20,001 to 32,000 characters used to be a vague 400."""
+    assert client.post("/v1/check", json={"text": "A" * 25_000}).status_code == 413
+
+
+def test_consent_must_be_a_real_true(client):
+    for not_consent in ("yes", "true", 1):
+        r = client.post("/v1/check", json={"text": "hi", "store_with_consent": not_consent})
+        assert r.status_code == 400 and r.json()["error"]["details"][0]["field"] == "store_with_consent"
+
+
+def test_log_line_masks_the_check_id(client, caplog):
+    cid = "123e4567-e89b-42d3-a456-426614174000"
+    with caplog.at_level("INFO", logger="asli.access"):
+        client.get(f"/v1/checks/{cid}", headers={"X-Access-Token": "t"})
+    assert caplog.records[-1].path == "/v1/checks/{id}"
+
+
 def test_invalid_json_is_400_without_echo(client):
     r = client.post("/v1/check", content=b"{not json<script>", headers={"Content-Type": "application/json"})
     assert r.status_code == 400 and "<script>" not in r.text
@@ -161,6 +179,14 @@ def test_non_image_rejected_even_with_image_name(client):
     assert r.status_code == 415
 
 
+@pytest.mark.parametrize("fmt", ["TIFF", "GIF", "BMP"])
+def test_other_image_kinds_never_reach_a_decoder(client, fmt):
+    b = io.BytesIO()
+    Image.new("RGB", (5, 5)).save(b, format=fmt)
+    for data in (b.getvalue(), b"\x89PNG\r\n\x1a\n" + b.getvalue()):
+        assert client.post("/v1/check/image", files={"file": ("a.png", data, "image/png")}).status_code == 415
+
+
 def test_oversized_image_rejected(client, settings):
     big = b"\x89PNG\r\n\x1a\n" + b"0" * (settings.max_image_bytes + 10)
     r = client.post("/v1/check/image", files={"file": ("a.png", big, "image/png")})
@@ -202,6 +228,23 @@ def test_store_access_delete_cycle(client):
     assert client.delete(f"/v1/checks/{cid}", headers={"X-Access-Token": "wrong"}).status_code == 404
     assert client.delete(f"/v1/checks/{cid}", headers={"X-Access-Token": tok}).json() == {"deleted": True}
     assert client.get(f"/v1/checks/{cid}", headers={"X-Access-Token": tok}).status_code == 404
+
+
+def test_a_result_that_cannot_be_saved_is_still_shown(client, caplog):
+    """The person ticked "save", the disk is full: they still get their answer, and it says it wasn't saved."""
+    from app.db import get_conn
+    with get_conn() as conn:
+        conn.execute("CREATE TRIGGER disk_full BEFORE INSERT ON stored_checks "
+                     "BEGIN SELECT RAISE(ABORT, 'secret detail'); END")
+    try:
+        r = client.post("/v1/check", json={"text": TIP, "store_with_consent": True})
+    finally:
+        with get_conn() as conn:
+            conn.execute("DROP TRIGGER disk_full")
+    body = r.json()
+    assert (r.status_code, body["verdict"], body["stored"], body["save_failed"]) == (200, "warning_sign", None, True)
+    assert "store_failed" in caplog.text and "secret detail" not in r.text + caplog.text
+    assert client.post("/v1/check", json={"text": TIP, "store_with_consent": True}).json()["save_failed"] is False
 
 
 def test_bad_check_id_is_404(client):
