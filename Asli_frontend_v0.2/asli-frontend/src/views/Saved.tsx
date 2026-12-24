@@ -1,140 +1,162 @@
-import { startTransition, useOptimistic, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { StoredCheck } from "../api/types";
-import { AsliError, api, describeError } from "../api/client";
-import { Notice } from "../ui/Notice";
+import { api, asError, errorText, type AsliError } from "../api/client";
+import { inLang } from "../api/hindi";
+import { useText } from "../env";
+import { scrollToEl } from "../motion/lenis";
+import { motionAllowed } from "../motion/prefs";
 import { Icon } from "../ui/Icon";
+import { Notice } from "../ui/Notice";
 import { loadHistory, removeHistory, type SavedEntry } from "../ui/history";
-import { CLAIM_TYPE, OUTCOME_CLASS, OUTCOME_WORD, VERDICT_CLASS, fmtDate } from "./labels";
-import { STRINGS, type Lang } from "../i18n";
+import { CLAIM_ICON } from "./evidence";
+import { TONE, fmtDate, headTone, headline, realBut } from "./labels";
 
-const LABEL = { records_match: "Records match", warning_sign: "Warning sign", cant_confirm: "Can't confirm" } as const;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
-export function Saved({ online, lang = "en" }: { online: boolean; lang?: Lang }) {
-  const t = STRINGS[lang];
+/** What our server kept: the verdict and the claims. Never the message or the contact details in it. */
+function Found({ check, token, onDeleted }: { check: StoredCheck; token: string; onDeleted: () => void }) {
+  const { lang, S } = useText();
+  const [step, setStep] = useState<"look" | "ask" | "sending">("look");
+  const [problem, setProblem] = useState<string | null>(null);
+  const heading = useRef<HTMLHeadingElement>(null), keep = useRef<HTMLButtonElement>(null);
+  const { verdict, results } = check.stored, worded = !!check.stored.wording_warning, tone = headTone(verdict, worded), real = worded ? realBut(results) : null;
+
+  useEffect(() => { const h = heading.current!; scrollToEl(h.closest("section")!, motionAllowed()); h.focus({ preventScroll: true }); }, []);
+  useEffect(() => { if (step === "ask") keep.current?.focus(); }, [step]);
+
+  const remove = async () => {
+    if (step === "sending") return;
+    setStep("sending"); setProblem(null);
+    try { await api.deleteCheck(check.check_id, token); onDeleted(); }
+    catch (e) { const t = errorText(asError(e), S); setStep("look"); setProblem(`${t.title} ${S.notDeleted} ${t.body}`.trim()); }
+  };
+
+  return (
+    <section className={`sheet saved-result tone-${tone} ${worded ? "worded" : ""}`} aria-labelledby="found-title">
+      <h2 id="found-title" ref={heading} tabIndex={-1}><Icon name={tone} size={36} />{headline(verdict, worded, S)}</h2>
+      {real && <p className="safety-line">{inLang(real, lang)}</p>}
+      <p>{S.savedFoundDates(fmtDate(check.created_at, lang), fmtDate(check.expires_at, lang))}</p>
+      {!worded && results.some((r) => r.outcome === "match") && <p className="safety-line">{S.safetyLine}</p>}
+      {results.length === 0 ? <p>{S.savedNoClaims}</p> : (
+        <ol className="found-claims">
+          {results.map((r, i) => (
+            <li key={i} className={`tone-${TONE[r.outcome]}`}>
+              <Icon name={CLAIM_ICON[r.claim_type]} size={22} />
+              <div><p className="small muted">{S.claimType[r.claim_type]}</p><p className="claimed">{r.claim_type === "contact_details" ? S.savedContactNote : r.claimed}</p></div>
+              <p className="outcome"><Icon name={TONE[r.outcome]} />{S.outcomeWord[r.outcome]}</p>
+            </li>
+          ))}
+        </ol>
+      )}
+      {problem && <Notice tone="coral" live title={S.deleteFailedTitle}>{problem}</Notice>}
+      {step === "look"
+        ? <button type="button" className="btn btn-danger" onClick={() => setStep("ask")}><Icon name="trash" />{S.savedDeleteThis}</button>
+        : (
+          <div className="confirm" role="group" aria-labelledby="confirm-title">
+            <p id="confirm-title"><strong>{S.savedConfirmTitle}</strong></p>
+            <div className="btn-row">
+              <button type="button" className="btn btn-danger" onClick={() => void remove()} aria-disabled={step === "sending"}>{step === "sending" ? S.savedDeleting : S.savedConfirmYes}</button>
+              <button type="button" ref={keep} className="btn" onClick={() => setStep("look")} disabled={step === "sending"}>{S.savedConfirmNo}</button>
+            </div>
+          </div>
+        )}
+    </section>
+  );
+}
+
+/** Checks this browser was asked to remember. */
+function OnThisDevice({ list, busy, onOpen, onForget }: { list: SavedEntry[]; busy: boolean; onOpen: (e: SavedEntry) => void; onForget: (e: SavedEntry) => void }) {
+  const { lang, S } = useText();
+  return (
+    <section className="device" aria-labelledby="device-title">
+      <h2 id="device-title">{S.savedHistoryTitle}</h2>
+      {list.length === 0 ? <p className="muted">{S.savedHistoryEmpty}</p> : (
+        <>
+          <ul>
+            {list.map((e) => {
+              const tone = headTone(e.verdict, !!e.worded), head = headline(e.verdict, !!e.worded, S), which = `${head}, ${fmtDate(e.created_at, lang)}`;
+              return (
+                <li key={e.check_id} className={`tone-${tone}`}>
+                  <div><p className="outcome"><Icon name={tone} />{head}</p>
+                    <p className="small muted">{fmtDate(e.created_at, lang)}, {S.savedUntil(fmtDate(e.expires_at, lang))}</p></div>
+                  <div className="btn-row">
+                    <button type="button" className="btn" onClick={() => onOpen(e)} disabled={busy} aria-label={`${S.savedViewBtn}: ${which}`}>{S.savedViewBtn}</button>
+                    <button type="button" className="btn btn-text" onClick={() => onForget(e)} aria-label={`${S.savedForgetBtn}: ${which}`}>{S.savedForgetBtn}</button>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+          <p className="small muted">{S.savedHistoryNote}</p>
+        </>
+      )}
+    </section>
+  );
+}
+
+export function Saved({ online }: { online: boolean }) {
+  const { S } = useText();
   const [id, setId] = useState("");
   const [token, setToken] = useState("");
   const [show, setShow] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [found, setFound] = useState<StoredCheck | null>(null);
+  const [wrong, setWrong] = useState<"id" | "token" | null>(null);
   const [error, setError] = useState<AsliError | null>(null);
-  const [idError, setIdError] = useState<string | null>(null);
-  const [confirming, setConfirming] = useState(false);
+  const [found, setFound] = useState<{ check: StoredCheck; token: string } | null>(null);
   const [deleted, setDeleted] = useState(false);
-  const [optimisticDeleted, setOptimisticDeleted] = useOptimistic(deleted);
-  const [delError, setDelError] = useState<string | null>(null);
-  const [history, setHistory] = useState<SavedEntry[]>(() => loadHistory());
+  const [list, setList] = useState<SavedEntry[]>([]);
+  // After mount: the HTML made at build time can't know this list, nor what was typed before this code had loaded.
+  useEffect(() => {
+    setList(loadHistory());
+    const typed = (field: string) => (document.getElementById(field) as HTMLInputElement).value;
+    setId(typed("saved-id")); setToken(typed("saved-token"));
+  }, []);
 
-  const loadEntry = async (entry: SavedEntry) => {
-    setId(entry.check_id);
-    setToken(entry.access_token);
-    setIdError(null); setBusy(true); setError(null); setFound(null); setDeleted(false); setDelError(null);
-    try { setFound(await api.getCheck(entry.check_id, entry.access_token)); }
-    catch (err) { setError(err instanceof AsliError ? err : new AsliError("network", "")); }
-    finally { setBusy(false); }
-  };
-
-  const lookup = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const clear = () => { setWrong(null); setError(null); setFound(null); setDeleted(false); };
+  const open = async (checkId: string, accessToken: string) => {
     if (busy) return;
-    const cid = id.trim().toLowerCase();
-    if (!UUID.test(cid)) { setIdError("That doesn't look like a check ID. It's 36 characters with dashes, like 1b9d6bcd-bbfd-4b2d-9b5d-ab8dfbbd4bed."); return; }
-    if (!token.trim()) { setIdError("Paste the access token you saved with the check."); return; }
-    setIdError(null); setBusy(true); setError(null); setFound(null); setDeleted(false); setDelError(null);
-    try { setFound(await api.getCheck(cid, token.trim())); }
-    catch (err) { setError(err instanceof AsliError ? err : new AsliError("network", "")); }
+    clear(); setBusy(true);
+    try { setFound({ check: await api.getCheck(checkId, accessToken), token: accessToken }); }
+    catch (e) { setError(asError(e)); }
     finally { setBusy(false); }
   };
-
-  const del = () => {
-    if (!found) return;
-    setConfirming(false); setDelError(null);
-    startTransition(async () => {
-      setOptimisticDeleted(true); // optimistic; rolled back automatically if the server refuses
-      try {
-        await api.deleteCheck(found.check_id, token.trim());
-        removeHistory(found.check_id);
-        setHistory(loadHistory());
-        startTransition(() => setDeleted(true));
-      }
-      catch (err) { const d = describeError(err); setDelError(`${d.title} The check was not deleted. ${d.body}`.trim()); }
-    });
+  const lookup = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (busy || !online) return;
+    const cid = id.trim().toLowerCase(), tok = token.trim();
+    const bad = !UUID.test(cid) ? "id" : !tok ? "token" : null;
+    if (bad) { clear(); setWrong(bad); document.getElementById(bad === "id" ? "saved-id" : "saved-token")?.focus(); return; }
+    void open(cid, tok);
   };
 
-  const notFound = error?.status === 404;
-  const err = error && !notFound ? describeError(error) : null;
-
+  const missing = error?.status === 404;
+  const text = error && !missing ? errorText(error, S) : null;
   return (
-    <section className="page wrap" aria-labelledby="saved-title">
-      <div className="grid12">
-        <div className="page-panel glass stack">
-          <h1 id="saved-title">{t.savedLookupTitle}</h1>
-          <p className="muted">{t.savedLookupIntro}</p>
-          <form onSubmit={lookup} noValidate className="stack">
-            <div><label className="label" htmlFor="cid">{t.savedIdLabel}</label>
-              <input id="cid" className="input-text tnum" value={id} onChange={(e) => setId(e.target.value)} autoComplete="off" spellCheck={false}
-                aria-invalid={!!idError && !UUID.test(id.trim())} aria-describedby="saved-err" /></div>
-            <div><label className="label" htmlFor="tok">{t.savedTokenLabel}</label>
-              <div style={{ display: "flex", gap: 8 }}>
-                <input id="tok" className="input-text" type={show ? "text" : "password"} value={token} onChange={(e) => setToken(e.target.value)} autoComplete="off" spellCheck={false} aria-describedby="saved-err" />
-                <button type="button" className="btn" onClick={() => setShow((s) => !s)} aria-pressed={show}>{show ? t.savedHide : t.savedShow}</button>
-              </div></div>
-            <div id="saved-err" aria-live="polite">{idError && <Notice tone="coral" title={idError} />}</div>
-            <button type="submit" className="btn btn-primary btn-block" aria-disabled={busy || !online}>{busy ? t.savedLookupBusy : t.savedLookupBtn}</button>
-            {!online && <Notice tone="amber" icon="offline" live title={t.offlineTitle}>{t.offlineBody}</Notice>}
-          </form>
-
-          {notFound && <Notice tone="amber" live title="We couldn't find that check.">It may have expired after 30 days, been deleted, or the ID and token don't match. We can't recover a check without both.</Notice>}
-          {history.length > 0 && (
-            <div className="stack">
-              <h2 style={{ fontSize: "1.125rem", margin: 0 }}>{t.savedHistoryTitle}</h2>
-              <ul className="cards" style={{ listStyle: "none", padding: 0, margin: 0 }}>
-                {history.map((h) => (
-                  <li key={h.check_id} className="card" style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center", justifyContent: "space-between" }}>
-                    <div>
-                      <strong>{h.verdict_label}</strong>
-                      <div className="small muted tnum">{h.check_id.slice(0, 8)}… · expires {fmtDate(h.expires_at)}</div>
-                    </div>
-                    <div style={{ display: "flex", gap: 8 }}>
-                      <button type="button" className="btn" onClick={() => void loadEntry(h)} disabled={busy || !online}>{t.savedViewBtn}</button>
-                      <button type="button" className="btn btn-text" onClick={() => { removeHistory(h.check_id); setHistory(loadHistory()); }}>{t.savedForgetBtn}</button>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-          {err && <Notice tone={error?.status === 429 ? "amber" : "coral"} live title={err.title}>{error?.status === 429 ? `Try again in ${error.retryAfter || 30} seconds.` : err.body}</Notice>}
-
-          {found && (optimisticDeleted ? (
-            <Notice tone="cyan" live title={deleted ? "Deleted. It's gone from our server." : "Deleting…"} />
-          ) : (
-            <div className="stack" aria-live="polite">
-              <h2 className={`verdict-word ${VERDICT_CLASS[found.stored.verdict]}`} style={{ fontSize: "2rem", display: "flex", gap: 12, alignItems: "center" }}>
-                <Icon name={VERDICT_CLASS[found.stored.verdict]} size={32} />{LABEL[found.stored.verdict]}
-              </h2>
-              <p className="small muted">Checked on <span className="tnum">{fmtDate(found.created_at)}</span>. Deleted automatically on <span className="tnum">{fmtDate(found.expires_at)}</span>.</p>
-              <ol className="cards">
-                {found.stored.results.map((r, i) => (
-                  <li key={i} className={`card ${OUTCOME_CLASS[r.outcome]}`}>
-                    <div className="card-head"><span className="outcome"><Icon name={OUTCOME_CLASS[r.outcome]} />{OUTCOME_WORD[r.outcome]}</span>
-                      <span className="claim-type">{CLAIM_TYPE[r.claim_type] ?? r.claim_type}</span></div>
-                    <p className="claimed">{r.claimed}</p>
-                  </li>
-                ))}
-              </ol>
-              {confirming ? (
-                <div className="notice coral" role="group" aria-label="Confirm delete">
-                  <div><p style={{ fontWeight: 600 }}>Delete this check for good?</p>
-                    <div className="notice-actions"><button type="button" className="btn btn-danger" onClick={del}>Yes, delete it</button>
-                      <button type="button" className="btn" onClick={() => setConfirming(false)}>Keep it</button></div></div>
-                </div>
-              ) : <button type="button" className="btn btn-danger" onClick={() => setConfirming(true)}>Delete this check</button>}
-            </div>
-          ))}
-          {delError && <Notice tone="coral" live title="Couldn't delete">{delError}</Notice>}
+    <div className="page wrap saved">
+      <div className="page-head"><h1 id="saved-title">{S.savedLookupTitle}</h1><p className="section-lead">{S.savedLookupIntro}</p></div>
+      <form className="sheet lookup" onSubmit={lookup} noValidate aria-labelledby="saved-title">
+        <div>
+          <label className="label" htmlFor="saved-id">{S.savedIdLabel}</label>
+          <input id="saved-id" className="input-text tnum" value={id} onChange={(e) => { setId(e.target.value); setWrong(null); }} autoComplete="off" autoCapitalize="none" spellCheck={false}
+            aria-invalid={wrong === "id"} aria-describedby={wrong === "id" ? "saved-wrong" : undefined} />
         </div>
-      </div>
-    </section>
+        <div>
+          <label className="label" htmlFor="saved-token">{S.savedTokenLabel}</label>
+          <div className="token-field">
+            <input id="saved-token" className="input-text" type={show ? "text" : "password"} value={token} onChange={(e) => { setToken(e.target.value); setWrong(null); }} autoComplete="off" autoCapitalize="none" spellCheck={false}
+              aria-invalid={wrong === "token"} aria-describedby={wrong === "token" ? "saved-wrong" : undefined} />
+            <button type="button" className="btn" onClick={() => setShow(!show)} aria-pressed={show}>{show ? S.savedHide : S.savedShow}</button>
+          </div>
+        </div>
+        <div id="saved-wrong" aria-live="polite">{wrong && <Notice tone="coral">{wrong === "id" ? S.savedBadId : S.savedNoToken}</Notice>}</div>
+        <button type="submit" className="btn btn-primary btn-block" aria-disabled={busy || !online}>{busy ? S.savedLookupBusy : S.savedLookupBtn}</button>
+        {!online && <Notice tone="amber" icon="offline" live title={S.errors.offline.title}>{S.errors.offline.body}</Notice>}
+        {missing && <Notice tone="amber" live title={S.savedNotFoundTitle}>{S.savedNotFoundBody}</Notice>}
+        {text && <Notice tone={error!.status === 429 ? "amber" : "coral"} live title={text.title}><p>{text.body}</p>{error!.requestId && error!.status >= 500 && <p className="small tnum">{S.reference}: {error!.requestId}</p>}</Notice>}
+        {deleted && <Notice tone="info" icon="tick" live title={S.savedGone} />}
+      </form>
+      <OnThisDevice list={list} busy={busy || !online} onOpen={(e) => void open(e.check_id, e.access_token)} onForget={(e) => { removeHistory(e.check_id); setList(loadHistory()); }} />
+      {found && <Found key={found.check.check_id} {...found} onDeleted={() => { removeHistory(found.check.check_id); setList(loadHistory()); setFound(null); setDeleted(true); }} />}
+    </div>
   );
 }

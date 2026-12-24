@@ -10,6 +10,9 @@ from PIL import Image
 
 from app.errors import ApiError
 
+# Pillow may only use these decoders. Bugs in its other readers (TIFF, PSD, ...) then can't be reached
+# from an upload, for example CVE-2026-137940, which needs a TIFF and had no fixed release on 24 Dec 2026.
+FORMATS = ("PNG", "JPEG", "WEBP")
 MAGIC = {b"\x89PNG\r\n\x1a\n": "image/png", b"\xff\xd8\xff": "image/jpeg"}
 
 
@@ -29,11 +32,11 @@ def sanitize_image(data: bytes, max_pixels: int) -> bytes:
     try:
         with warnings.catch_warnings():
             warnings.simplefilter("error", Image.DecompressionBombWarning)
-            with Image.open(io.BytesIO(data)) as probe:
+            with Image.open(io.BytesIO(data), formats=FORMATS) as probe:
                 if probe.width * probe.height > max_pixels:
                     raise ApiError(413, message="The image is too large.")
                 probe.verify()
-            with Image.open(io.BytesIO(data)) as img:
+            with Image.open(io.BytesIO(data), formats=FORMATS) as img:
                 img.load()
                 img = img.convert("RGB")
                 if max(img.size) > 2000:

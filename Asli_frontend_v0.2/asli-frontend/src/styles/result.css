@@ -1,0 +1,127 @@
+/* The answer. It is read in this order: the word, what it means, what to do, and why. */
+.result { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--s7) var(--gutter); align-items: start; padding-block: var(--s9); scroll-margin-top: calc(100px - var(--s9)); }
+.verdict { grid-column: 1 / -1; position: relative; min-height: 220px; padding-right: 280px; }
+.verdict h2 { font-size: var(--fs-verdict); line-height: 0.98; letter-spacing: -0.04em; color: var(--c); }
+.verdict-summary { margin-top: var(--s4); max-width: 46ch; font-size: clamp(1.25rem, 1.8vw, 1.625rem); font-weight: 500; line-height: 1.35; }
+.finding { margin-top: var(--s3); font-size: var(--fs-lead); font-weight: 700; color: var(--warning); }
+.verdict .safety-line { margin-top: var(--s3); font-size: var(--fs-lead); }
+.verdict > .notice { width: fit-content; max-width: 100%; margin-top: var(--s5); }
+.example-tag { width: fit-content; margin-bottom: var(--s3); padding: 3px 14px; border-radius: 999px; background: var(--info-tint); color: var(--accent); font-size: var(--fs-small); font-weight: 700; }
+.result-seal { position: absolute; right: 0; top: 0; display: grid; place-items: center; width: 240px; height: 240px; }
+/* A stamp comes down on the paper */
+.seal-css { display: grid; place-items: center; width: 150px; height: 150px; border: 7px dotted rgba(255, 255, 255, 0.75); border-radius: 50%; background: var(--c); color: #fff; animation: stamp 460ms cubic-bezier(0.3, 1.5, 0.5, 1) both; }
+.seal-css .icon { width: 46%; height: auto; }
+.scene-live .seal-css { visibility: hidden; }
+@keyframes stamp { from { opacity: 0; transform: scale(1.7) rotate(-14deg); } }
+
+/* ---------- What to do ---------- */
+.result-side { grid-column: 9 / 13; grid-row: 2 / 4; position: sticky; top: 104px; display: grid; gap: var(--s5); min-width: 0; }
+.result-side:has(.saved-card) { position: static; }
+.next h3 { font-size: 1.625rem; font-weight: 800; }
+.next ol { display: grid; gap: var(--s4); margin-top: var(--s4); counter-reset: step; }
+.next li { display: grid; grid-template-columns: 32px minmax(0, 1fr); column-gap: var(--s3); counter-increment: step; line-height: 1.45; }
+.next li::before { content: counter(step); display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--c); color: #fff; font-weight: 700; }
+.next li > span { padding-top: 3px; }
+.next li > a { grid-column: 2; justify-self: start; margin-block: -6px; padding-block: 12px; font-weight: 600; }
+.next .paid { margin-top: var(--s5); padding-top: var(--s4); border-top: 1px solid var(--rule); }
+.next .paid a { white-space: nowrap; font-weight: 600; }
+.actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.actions > .btn-primary { margin-bottom: var(--s1); }
+.actions > :is(.btn-primary, .copy-self) { grid-column: 1 / -1; }
+.actions .btn { padding-inline: 14px; }
+.actions .btn:nth-child(2) { grid-column: 1 / -1; }
+.actions > p { grid-column: 1 / -1; }
+.actions > p:empty { display: none; }
+.copy-self textarea { width: 100%; margin-top: var(--s2); padding: var(--s3); border: 1px solid var(--control-edge); border-radius: var(--r-control); background: #fff; }
+
+/* ---------- The message under UV light ---------- */
+.result-main { grid-column: 1 / 9; display: grid; gap: var(--s5); min-width: 0; }
+.reading { padding: 28px var(--s6) var(--s6); border-radius: var(--r-sheet); background: var(--uv); color: var(--uv-text); --focus: var(--uv-lime); --text: var(--uv-text); --text-muted: var(--uv-muted); --hover: rgba(200, 185, 255, 0.16); }
+.reading-hint { margin-top: var(--s1); color: var(--uv-muted); }
+.reading-text { margin-top: var(--s4); max-width: none; font-size: 1.1875rem; line-height: 2.05; white-space: pre-wrap; overflow-wrap: anywhere; }
+.mark { --m: var(--uv-aqua); display: inline; padding: 3px 8px; border: 1.5px solid var(--m); border-radius: 7px; background: color-mix(in srgb, var(--m) 14%, transparent); color: #fff; font-weight: 700; line-height: 1.3; text-align: left; overflow-wrap: anywhere; cursor: pointer; -webkit-box-decoration-break: clone; box-decoration-break: clone; transition: background-color 160ms ease; }
+.mark .icon { display: inline-block; margin-right: 6px; vertical-align: -0.2em; color: var(--m); }
+.mark.tone-match { --m: var(--uv-lime); }
+.mark.tone-warning { --m: var(--uv-hot); }
+.mark.tone-unknown { --m: var(--uv-amber); }
+.mark:is(:hover, .is-hot) { background: color-mix(in srgb, var(--m) 38%, transparent); }
+.reading .btn-text { margin: var(--s3) 0 -8px -12px; }
+
+/* ---------- Warning signs in the wording ---------- */
+.wording { background: var(--warning-tint); }
+.wording h3 { display: flex; align-items: center; gap: 10px; color: var(--warning); }
+.wording h3 .icon { flex: none; }
+.wording > p { margin-top: var(--s2); }
+.wording ol { margin-top: var(--s4); }
+.wording li { padding-block: var(--s4); border-top: 1px solid color-mix(in srgb, var(--warning) 28%, transparent); scroll-margin-top: 104px; }
+.wording li:last-child { padding-bottom: 0; }
+.wording h4 { display: flex; flex-wrap: wrap; gap: 0 var(--s4); font-size: 1.125rem; font-weight: 700; overflow-wrap: anywhere; }
+.wording q { min-width: 0; }
+.wording li p { margin-top: var(--s1); }
+
+/* Beside a warning in the wording, nothing on the page wears the colour of a match. */
+.worded .tone-match { --c: var(--text); --tint: var(--info-tint); }
+.worded .mark.tone-match { --m: var(--uv-aqua); }
+
+/* ---------- Every claim ---------- */
+.sheet > h3 { font-size: 1.625rem; font-weight: 800; }
+.claims { padding-bottom: var(--s3); }
+.claims > ol { margin-top: var(--s4); }
+.claim { position: relative; display: grid; gap: var(--s3); margin-inline: calc(var(--s6) * -1); padding: 26px var(--s6); border-top: 1px solid var(--hair); transition: background-color 200ms ease; scroll-margin-top: 104px; }
+.claim.is-hot { background: color-mix(in srgb, var(--tint) 55%, transparent); }
+.claim-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s1) var(--s4); }
+.claim-head h4 { display: flex; align-items: center; gap: 10px; }
+.compare { display: grid; grid-template-columns: 1fr 1fr; border-radius: 10px; overflow: hidden; }
+.compare > div { padding: 12px var(--s4); min-width: 0; }
+.compare .said { background: var(--info-tint); }
+.compare .found { background: var(--tint); }
+.compare dt { font-size: var(--fs-small); color: var(--text-muted); }
+.compare dd { font-size: 1.125rem; font-weight: 700; line-height: 1.35; overflow-wrap: anywhere; }
+.compare dd > span, .rec dd > span { display: block; }
+.compare .nothing { color: var(--c); }
+.evidence summary { display: inline-flex; align-items: center; gap: 10px; min-height: var(--tap); font-weight: 600; color: var(--accent); }
+.evidence summary:hover { text-decoration: underline; text-underline-offset: 0.2em; }
+.evidence summary::after { content: ""; width: 8px; height: 8px; border: solid currentColor; border-width: 0 2px 2px 0; transform: translateY(-2px) rotate(45deg); transition: transform 240ms var(--ease-out); }
+.evidence[open] summary::after { transform: translateY(2px) rotate(225deg); }
+.evidence { margin-bottom: -12px; }
+.evidence-body { display: grid; gap: var(--s3); padding-bottom: var(--s4); font-size: 1rem; }
+.rec > div { display: grid; grid-template-columns: minmax(110px, 11rem) minmax(0, 1fr); gap: var(--s4); padding-block: 7px; border-top: 1px solid var(--hair); }
+.rec dt { color: var(--text-muted); }
+.rec dd { overflow-wrap: anywhere; }
+
+.nothing-found { display: grid; gap: var(--s3); }
+.nothing-found ul, .result-more ul { display: grid; gap: var(--s2); padding-left: 1.2em; list-style: disc; }
+.upi { display: grid; gap: var(--s4); scroll-margin-top: 104px; }
+.upi h3 { display: flex; align-items: center; gap: 10px; font-size: 1.1875rem; }
+.upi-id { font-size: 1.125rem; font-weight: 700; overflow-wrap: anywhere; }
+.upi .btn { justify-self: start; }
+.result-more { grid-column: 1 / 9; }
+.result-more ul { margin-top: var(--s3); }
+.result-more .disclaimer { margin-top: var(--s5); max-width: 75ch; }
+
+/* ---------- The key to a saved check ---------- */
+.saved-card { display: grid; gap: var(--s4); padding-inline: var(--s5); }
+.saved-card h3 { display: flex; align-items: center; gap: 10px; font-size: 1.375rem; }
+.token-row > div { display: flex; align-items: center; gap: var(--s2); margin-top: var(--s1); }
+.token-row code { flex: 1; min-width: 0; padding: 10px 12px; border-radius: 8px; background: var(--info-tint); font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: var(--fs-small); line-height: 1.4; overflow-wrap: anywhere; }
+.copy-btn { padding-inline: 14px; }
+.copy-btn.copied { color: var(--match); border-color: var(--match); }
+.saved-ways { display: grid; gap: var(--s2); }
+.saved-card > p:empty { display: none; }
+.saved-end { display: grid; gap: var(--s3); padding-top: var(--s4); border-top: 1px solid var(--hair); }
+
+@media (max-width: 1023px) {
+  .result { display: flex; flex-direction: column; align-items: stretch; gap: var(--s6); padding-block: var(--s8); }
+  .verdict { min-height: 0; padding-right: 0; }
+  .result-seal { position: relative; right: auto; top: auto; width: 104px; height: 104px; margin-bottom: var(--s4); }
+  .seal-css { width: 88px; height: 88px; border-width: 5px; }
+  .result-side { position: static; gap: var(--s6); }
+  .reading { padding: 22px var(--s4) var(--s5); margin-inline: calc(var(--margin) * -1); border-radius: 0; }
+  .claim { margin-inline: calc(var(--s4) * -1); padding: 22px var(--s4); }
+}
+@media (max-width: 479px) {
+  .compare { grid-template-columns: 1fr; }
+  .rec > div { grid-template-columns: 1fr; gap: 0; }
+  .token-row > div { flex-wrap: wrap; }
+  .token-row code { flex-basis: 100%; }
+}

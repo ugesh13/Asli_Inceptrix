@@ -1,74 +1,33 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import type { Tier } from "./config";
 import { sceneBus } from "./bus";
-import { Poster } from "./Poster";
-import { startLenis, stopLenis, tickLenis } from "../motion/lenis";
+import { whenQuiet } from "../env";
+import { motionAllowed } from "../motion/prefs";
+import { startLenis, stopLenis } from "../motion/lenis";
 
-interface Props { tier: Tier; motion: boolean; onTier: (t: Tier) => void; onReady: () => void; }
+/** Owns the fixed canvas. three.js is fetched only after the page has loaded and gone quiet. */
+export function SceneHost({ tier, motion, onTier }: { tier: Tier; motion: boolean; onTier: (t: Tier) => void }) {
+  const ref = useRef<HTMLCanvasElement>(null);
 
-/** Owns the fixed canvas. Loads three.js only after the form has painted (prompt section 8). */
-export function SceneHost({ tier, motion, onTier, onReady }: Props) {
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-  const [live, setLive] = useState(false);
-  const [dim, setDim] = useState(sceneBus.get().dim);
-
-  useEffect(() => sceneBus.subscribe((s) => setDim(s.dim)), []);
-
-  // Lenis: on whenever motion is allowed. The scene loop drives it; tier C uses autoRaf.
-  useEffect(() => {
-    if (!motion) { stopLenis(); return; }
-    startLenis(tier === "C");
-    return () => stopLenis();
-  }, [motion, tier]);
+  useEffect(() => { if (!motion || !motionAllowed()) return; void startLenis(); return stopLenis; }, [motion]);
 
   useEffect(() => {
-    if (tier === "C") { onReady(); return; }
-    let disposed = false;
-    let scene: import("./Scene").Scene | null = null;
-    let unsub = () => {};
+    if (tier === "C") return;
+    let dead = false, scene: import("./Scene").Scene | null = null, unsub = () => {};
+    const html = document.documentElement;
     const go = async () => {
-      const { Scene } = await import("./Scene");
-      if (disposed || !canvasRef.current) return;
       try {
-        scene = new Scene(canvasRef.current, {
-          tier,
-          onTierDrop: (t) => onTier(t),
-          onFirstFrame: () => { setLive(true); onReady(); },
-          onFrame: (t) => tickLenis(t),
-        });
-      } catch {
-        onTier("C"); // WebGL failed at runtime: fall back to the poster
-        return;
-      }
-      const apply = () => {
-        const s = sceneBus.get();
-        scene?.setState(s.state, s.outcomes);
-        scene?.setHowProgress(s.howProgress);
-      };
+        const [{ Scene }] = await Promise.all([import("./Scene"), document.fonts?.load("700 40px 'Anek Latin'")]);
+        if (dead || !ref.current) return;
+        scene = new Scene(ref.current, { tier, onTierDrop: onTier, onFirstFrame: () => html.classList.add("scene-live") });
+      } catch { if (!dead) onTier("C"); return; } // the file didn't arrive, or no usable WebGL: the HTML poster stays
+      const apply = () => { const s = sceneBus.get(); scene?.setState(s.state, s.outcomes); };
       apply();
       unsub = sceneBus.subscribe(apply);
-      if (import.meta.env.DEV) (window as unknown as { __asliScene?: unknown }).__asliScene = scene;
     };
-    const ric = (window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number }).requestIdleCallback;
-    const handle = ric ? ric(() => void go(), { timeout: 600 }) : window.setTimeout(() => void go(), 200);
-    return () => {
-      disposed = true;
-      if (!ric) clearTimeout(handle);
-      unsub();
-      scene?.dispose();
-      scene = null;
-      setLive(false);
-    };
-  }, [tier, onTier, onReady]);
+    const cancel = whenQuiet(() => void go());
+    return () => { dead = true; cancel(); unsub(); scene?.dispose(); html.classList.remove("scene-live"); };
+  }, [tier, onTier]);
 
-  return (
-    <div className="scene-layer" aria-hidden="true" style={{ opacity: dim }}>
-      {tier === "C" ? <Poster /> : (
-        <>
-          {!live && <Poster />}
-          <canvas key={tier} ref={canvasRef} style={{ opacity: live ? 1 : 0, transition: "opacity 600ms ease", position: "absolute", inset: 0 }} />
-        </>
-      )}
-    </div>
-  );
+  return <div className="scene-layer" aria-hidden="true">{tier !== "C" && <canvas key={tier} ref={ref} />}</div>;
 }

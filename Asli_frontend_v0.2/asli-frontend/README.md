@@ -1,52 +1,99 @@
-# Asli frontend v0.2 (3D glass)
+# Asli website
 
-Paste an investment tip or upload a screenshot; Asli checks each claim against copies of the SEBI register and
-NSE's list of shares and shows the evidence. **Early prototype, not refined. Runs on made-up SAMPLE data until
-the real lists are loaded into the backend.**
+Paste an investment tip. Asli compares the registration number, the adviser's name and contact details, and the shares in
+it with copies of SEBI's and NSE's lists, and shows the evidence for each claim. **Early prototype, not refined.** The SEBI
+register is still a small made-up sample, and the site says so.
 
-## Run it (with the backend)
+React 19, TypeScript, Vite, plain CSS and three.js. English and Hindi. Four pages: `/`, `/saved`, `/privacy` and "not
+found". Each one is built to finished HTML, so it can be read before any script has run.
+
+## Run it
+
+You need Node 24 or newer, and the backend running on port 8000 (`asli-backend/README.md`).
+
 ```bash
-# 1. backend (from asli-backend/)
-python -m venv .venv && . .venv/bin/activate && pip install -r requirements.txt
-cp .env.example .env
-uvicorn app.main:app --host 127.0.0.1 --port 8000
-
-# 2. frontend (from asli-frontend/), Node 20+
 npm ci
-npm run dev            # http://localhost:5173  (proxies /v1 and /health to :8000)
-# or: npm run build && npm run preview   (also on :5173 with proxy)
+npm run dev          # http://localhost:5173, passes /v1 and /health on to the backend
 ```
-By default the frontend calls `/v1/...` same-origin (proxied in dev/preview to `http://127.0.0.1:8000`, or served directly by the backend). Set `VITE_API_BASE` if the backend is hosted on a different origin (backend CORS defaults to `http://localhost:5173,http://127.0.0.1:5173`).
 
-Backend change shipped with this version: `app/main.py` now exposes `Retry-After` and `X-Request-ID` to the
-browser (CORS `expose_headers`), so the 429 countdown can read the server's wait time. Test added; backend suite 56 passed.
+The built site is what people get:
+
+```bash
+npm run build        # writes dist/
+```
+
+The backend serves `dist/` at <http://127.0.0.1:8000>, and the Cloudflare Worker uploads it (main README).
+`npm run preview` shows it on port 5173.
 
 ## Test it
+
 ```bash
-npx playwright install chromium   # or set CHROME_PATH to an installed Chrome
-npm run build && npm run preview & # frontend on :5173, backend on :8000 (fresh start: tests use the rate limit)
-npm run test:e2e
+npm test             # build, texts, unit tests, browser tests
 ```
-23 tests: hero/panel overlap at 1440x900, 1280x720, 1024x768, 390x844, 360x740, 320x640 and 200% zoom; touch
-targets at least 48px; warning / match / can't-confirm checks against the live backend; inline validation; save,
-look up, optimistic delete, then not found; failed delete rolls back; 500 with reference; network failure;
-offline; 503 screenshot reading off; wrong file type; clipboard permission denied; phone; reduced motion loads no
-three.js; full motion renders the scene with Lenis; real 429 with countdown. Screenshots land in `screenshots/`.
 
-## What's where
-- `src/scene/` plain three.js scene "the lens over the records" (no downloaded assets), tiers A/B/C, runtime guard,
-  pause when the tab is hidden, full dispose on unmount. Every number in `src/scene/config.ts`.
-- `src/views/` Home (hero, dock, result, how-it-works), Saved, Privacy, NotFound. `src/api/` typed client.
-- `DESIGN.md` is the source of truth (60-30-10, the "modern" brief, touch, states, motion principles, removed AI tells).
+| Command | What it checks |
+| --- | --- |
+| `npm run check:i18n` | Every text, and every sentence the rules can say, exists in English and Hindi |
+| `npm run test:unit` | 16 tests of small functions |
+| `npm run test:e2e` | 86 browser tests of the built site: `check` (21), `saved` (6), `site` (17), `layout` (34), `a11y` (8) |
 
-## Measured, not guessed
-- Build: main JS 284.6 kB (88.8 kB gzip), lazy 3D chunk 551.2 kB (137.5 kB gzip), CSS 18.9 kB, fonts 67.7 kB.
-  The text box works before the 3D chunk loads.
-- Frame rate on real phones and laptops: **not measured yet** (only headless Chrome with software rendering here).
-  Measure on a mid-range Android with Chrome remote debugging; if it stutters, the runtime guard drops to the poster,
-  or force it with `?tier=c`.
+The browser tests need Google Chrome (`CHROME_PATH` if it isn't in the usual place) and the backend's `.venv`. They start
+their own backend on port 8010 with a throwaway database, so yours is left alone. To run them against a site that is
+already up, for example the Worker: `BASE_URL=http://127.0.0.1:8787 npm run test:e2e`.
 
-## Known differences from the v2 prompt
-- Reduced motion shows the CSS poster (no WebGL at all) instead of one still 3D frame: cheaper, same intent.
-- Evidence cards carry the outcome with an icon and a coloured word, not a coloured left border (that is an AI tell).
-- Real upload progress is shown for screenshots only; text checks show honest "still working" text after 4 s.
+Every test also fails on any browser error or warning, and on any request to another site.
+
+## Where things are
+
+| Path | What |
+| --- | --- |
+| `src/boot.ts` | The small first script. Starts the app after the page is visible, and remembers what was pressed before that |
+| `src/App.tsx`, `src/nav.ts` | Pages, titles, moving between pages, Back |
+| `src/views/` | One file per page or part. `useCheck.ts` holds a check from start to finish |
+| `src/ui/` | Header, footer, buttons, notices, icons, the picture for sharing a result |
+| `src/api/` | Calls to the API, its types, and the Hindi for its sentences |
+| `src/scene/` | The 3D note: `Scene.ts` draws it, `config.ts` has every number, `tier.ts` decides what a device gets, `Poster.tsx` is the still picture |
+| `src/i18n.ts` | All texts in both languages |
+| `src/styles/` | `tokens.css` first (colours, type, spacing), then one file per area |
+| `src/config.ts` | Settings for one deployment, see below |
+| `scripts/prerender.mjs` | Turns each page into HTML, with the styles inside |
+| `DESIGN.md`, `PRODUCT.md` | Why it looks and speaks the way it does. Read them before changing either |
+
+## Settings
+
+| Setting | Where | For |
+| --- | --- | --- |
+| `GRIEVANCE_CONTACT` | `src/config.ts` | **Needed before a public launch.** While empty, the Privacy page has no contact section |
+| `HOST` | `src/config.ts` | Who runs the servers, and for how long they keep technical records (shown on the Privacy page) |
+| `LINKS` | `src/config.ts` | The official pages people are sent to |
+| `VITE_SITE_URL` | when building | The site's address, for share previews and search engines |
+| `VITE_API_BASE` | when building | Only if the API has another address. Then add that address to `connect-src` in the three security policies (`public/_headers`, `asli-cf-worker/handler.js`, `asli-backend/app/middleware.py`), and the site's to `ASLI_CORS_ALLOW_ORIGINS` |
+
+After changing the look of the home page, `node scripts/make-images.mjs` draws the picture for link previews and the
+phone icon again, from the page on port 5173.
+
+## Measured on 24 December 2026
+
+This version next to the one that was public on that day. The Worker served both on the same computer, so the way to
+Cloudflare isn't in these numbers: from here, the public site takes about 0.3 s longer to give its first answer.
+
+| | Public that day | This version |
+| --- | --- | --- |
+| Lighthouse 13.9.1, speed on a phone, three runs | 73, 75, 75 | 100, 100, 100 |
+| Lighthouse, speed on a computer, one run | 89 | 100 |
+| Lighthouse, accessibility / best practices / SEO | 100 / 100 / 100 | 100 / 100 / 100 |
+| Weak phone: first text visible | 736 ms | 736 ms |
+| Weak phone: page loaded | 1,301 ms | 856 ms |
+| Weak phone: longest freeze | 157 ms | 106 ms |
+| Worst jump while loading (0.1 is poor) | 0.20 | 0 |
+| Home page, compressed | 38.7 KB | 29.4 KB |
+| Scripts without the 3D, compressed | 100 KB | 117 KB |
+
+"Weak phone" is Chrome with 1.6 Mbps, 150 ms delay and a processor slowed down four times, the middle of five visits.
+About two thirds of what the scripts grew by is text: every sentence of a result now exists in Hindi too. They start after
+the page is visible.
+
+Measure only while the computer has nothing else to do. With other programs busy, the same build scored 71 to 97.
+
+**Not measured:** how smoothly the 3D runs on real phones. Look at it on a mid-range Android with Chrome's remote debugging.
+If it is slow there, it switches itself to the still picture; `?tier=c` forces that.

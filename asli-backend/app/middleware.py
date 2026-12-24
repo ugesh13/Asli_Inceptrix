@@ -25,7 +25,8 @@ DOCS_CSP = (
 WEB_CSP = (
     b"content-security-policy",
     b"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
-    b"img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; frame-ancestors 'none'",
+    b"img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; "
+    b"object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
 )
 SECURITY_HEADERS = BASE_SECURITY_HEADERS + [API_CSP, (b"cache-control", b"no-store")]
 
@@ -95,8 +96,12 @@ class AsliMiddleware:
                 elif _is_api_path(path):
                     hdrs += SECURITY_HEADERS
                 else:
-                    cache_hdr = (b"cache-control", b"public, max-age=31536000, immutable") if path.startswith("/assets/") else (b"cache-control", b"no-cache")
-                    hdrs += BASE_SECURITY_HEADERS + [WEB_CSP, cache_hdr]
+                    cache = b"no-cache"
+                    if path.startswith("/assets/"):
+                        # Names carry a content hash, so a real file never changes. A miss must not be
+                        # remembered: it can happen for a moment during a deploy.
+                        cache = b"public, max-age=31536000, immutable" if message["status"] in (200, 206, 304) else b"no-store"
+                    hdrs += BASE_SECURITY_HEADERS + [WEB_CSP, (b"cache-control", cache)]
                 hdrs.append((b"x-request-id", rid.encode()))
                 if hsts:
                     hdrs.append((b"strict-transport-security", b"max-age=31536000; includeSubDomains"))
@@ -116,7 +121,8 @@ class AsliMiddleware:
                 await self._reject(send, rid, 500, "internal_error", "Something went wrong on our side.", allowed_origin)
         finally:
             log.info("request", extra={
-                "request_id": rid, "method": scope.get("method"), "path": path,
+                "request_id": rid, "method": scope.get("method"),
+                "path": "/v1/checks/{id}" if path.startswith("/v1/checks/") else path[:200],
                 "status": status_holder["status"],
                 "duration_ms": round((time.perf_counter() - start) * 1000, 1),
                 "client": hash_ip(client_ip(scope, self.s.trust_proxy_headers), self.s.log_ip_salt)})

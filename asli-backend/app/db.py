@@ -51,7 +51,7 @@ CREATE INDEX IF NOT EXISTS ix_nse_symbol ON nse_securities(dataset_id, symbol);
 CREATE INDEX IF NOT EXISTS ix_nse_name ON nse_securities(dataset_id, name_norm);
 
 -- Only written when the user explicitly opts in. Holds the verdict and public identifiers,
--- never the message text, the image, phone numbers, e-mails or IPs.
+-- never the message text, the image, phone numbers, emails or IPs.
 CREATE TABLE IF NOT EXISTS stored_checks (
     id                  TEXT PRIMARY KEY,           -- random UUID4
     deletion_token_hash TEXT NOT NULL,              -- SHA-256 of a random 256-bit token

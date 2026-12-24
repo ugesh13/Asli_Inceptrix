@@ -17,7 +17,8 @@ def _minimise(resp: CheckResponse) -> dict:
         claimed = "[contact details]" if r.claim_type == "contact_details" else r.claimed
         keep.append({"claim_type": r.claim_type, "claimed": claimed, "outcome": r.outcome,
                      "reason_code": r.reason_code})
-    return {"verdict": resp.verdict, "results": keep, "extracted_by": resp.extracted_by}
+    return {"verdict": resp.verdict, "results": keep, "extracted_by": resp.extracted_by,
+            "wording_warning": bool(resp.wording)}  # only whether there was any: the phrases are the sender's words
 
 
 def store_check(conn, resp: CheckResponse, retention_days: int) -> dict:

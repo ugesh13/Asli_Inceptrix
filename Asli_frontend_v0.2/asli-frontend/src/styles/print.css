@@ -1,0 +1,37 @@
+/* On paper: only the result, small enough to keep, with everything opened (views/Result.tsx) and no dark areas. */
+@media print {
+  @page { margin: 14mm; }
+  html { font-size: 12px; }
+  html, body { background: #fff; }
+  .scene-layer, .skip, .header, .footer, .hero, #checker, .how, #claims, #signs, .faq, .final, .actions, .saved-card, .result-seal, .reading-hint { display: none !important; }
+  .print-only { display: flex; justify-content: space-between; margin-bottom: 12pt; padding-bottom: 6pt; border-bottom: 1px solid #000; font-weight: 700; }
+  .result, .result-main, .result-side, .claim, .evidence-body { display: block; }
+  .result { padding: 0; }
+  .result > * + *, .result-main > * + * { margin-top: 14pt; }
+  .result p { max-width: none; }
+  .verdict { min-height: 0; padding: 0; }
+  .verdict h2 { font-size: 28pt; }
+  .result-side { position: static; }
+  .sheet, .reading { padding: 10pt 16px; border: 1px solid #999; box-shadow: none; background: #fff; color: #000; }
+  .sheet::before, .evidence summary::after { display: none; }
+  .mark { color: #000; background: none; border-color: #000; }
+  .mark .icon { color: #000; }
+  .next li::before { border: 1px solid #000; background: none; color: #000; }
+  .notice, .compare > div { border: 1px solid #bbb; }
+
+  /* A claim may continue on the next page, but its parts stay in one piece and a heading never ends a page. */
+  .claim { margin-inline: -16px; padding: 8pt 16px; }
+  .claim > * + * { margin-top: 6pt; }
+  .claims > ol { margin-top: 8pt; }
+  .evidence { margin-bottom: 0; }
+  .evidence summary { min-height: 0; padding-bottom: 4pt; }
+  .sheet > h3, .claim-head, .compare, .evidence summary { break-after: avoid; }
+  .compare, .evidence, .next li, .upi, .notice, .rec > div { break-inside: avoid; }
+  .rec { columns: 2; column-gap: 24px; }
+  .rec > div { padding-block: 3pt; }
+
+  /* A link is no use on paper without its address. */
+  #result a .icon { display: none; }
+  #result a[href^="http"]::after { content: " (" attr(href) ")"; font-weight: 400; overflow-wrap: anywhere; }
+  .upi .btn { min-height: 0; padding: 0; border: 0; box-shadow: none; white-space: normal; text-align: left; }
+}

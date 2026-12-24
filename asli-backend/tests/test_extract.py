@@ -1,3 +1,7 @@
+import time
+
+import pytest
+
 from app.extract import extract_claims
 
 
@@ -42,3 +46,29 @@ def test_nothing_to_check():
 def test_caps_number_of_items():
     c = ex(" ".join(f"INA99000{i:04d}" for i in range(50)))
     assert len(c.sebi_reg_nos) == 5
+
+
+@pytest.mark.parametrize("text, domains", [
+    ("see https://www.fast-club.xyz/join?x=a.com now", ["fast-club.xyz"]),
+    ("https://t.me/winners or wa.me/919876543210", ["t.me", "wa.me"]),
+    ("Visit winners.in. Rs.4.5 lakh, e.g. today", ["winners.in"]),
+    ("shop.example.co.in:8080/a", ["shop.example.co.in"]),
+    ("mail a.b@firm.co.in", []),
+])
+def test_links(text, domains):
+    assert ex(text).domains == domains
+
+
+def test_upi_and_email_boundaries():
+    c = ex("Pay -rahul.k77@okbank. Mail .help@firm-one.com!")
+    assert c.upi_ids == ["rahul.k77@okbank"] and c.emails == ["help@firm-one.com"]
+
+
+@pytest.mark.parametrize("piece", ["a.", "a-", "a@", "a@a.", "9", "IN", "a", "name: A ", "x.com ",
+                                   "join ", "guaranteed ", "5% ", "share ", "SEBI no ", "after joining ", "BUY INFY "])
+def test_no_text_can_keep_the_server_busy(piece):
+    """'a.' repeated 2,000 times used to take a quarter of a second."""
+    text = (piece * 4000)[:4000]
+    start = time.perf_counter()
+    ex(text)
+    assert time.perf_counter() - start < 0.2

@@ -1,36 +1,41 @@
-# Frontend: next step (not built yet)
+# Website: built, and what is left
 
-The backend is ready for a single-screen web app (PWA): paste or upload → verdict card → per-claim
-evidence → "what we did not check" → limits and disclaimer. Call `POST /v1/check` or `/v1/check/image`.
+The website exists: `Asli_frontend_v0.2/asli-frontend/`. Its README says how to run it, DESIGN.md there explains the
+look, PRODUCT.md the audience and the tone. This page keeps the list it was built from.
 
-## Must-haves when building it
-- Render every API string as text, never as HTML (names come from scam messages).
-- Show `data_notice` prominently while sample data is used. Show each result's `dataset_as_of`.
-- No percentage scores, no fake urgency, no dark patterns; "Reject" as easy as "Accept".
-- Consent checkbox for "Save this check", unticked by default; show the access token once with a copy button and a delete button.
-- Accessibility: colour contrast (verdict colours plus icons and words, never colour alone), alt text, keyboard navigation, focus states.
-- Privacy note, terms, grievance contact, 18+ notice, sub-processor list (Anthropic if vision is on).
-- Add the production origin to `ASLI_CORS_ALLOW_ORIGINS`.
+## The must-haves
 
-## Skills and references you shared (to use for the frontend later; not reviewed or installed yet)
-- https://github.com/nextlevelbuilder/ui-ux-pro-max-skill
-- https://github.com/pbakaus/impeccable
-- https://github.com/google/elephant-goldfish-model
-- https://github.com/emilkowalski/skills
-- https://github.com/Leonxlnx/taste-skill
-- https://github.com/affaan-m/ECC
-- https://github.com/cathrynlavery/diagram-design
-- https://claudemarketplaces.com/skills/anthropics/skills/frontend-design
-- https://claudemarketplaces.com/skills/addyosmani/agent-skills/frontend-ui-engineering
-- https://claudemarketplaces.com/skills/leonxlnx/taste-skill/design-taste-frontend
-- https://claudemarketplaces.com/skills/nexu-io/open-design/dashboard (Asli is not a dashboard; probably skip)
-- https://claudemarketplaces.com/skills/grafana/skills/dashboarding (same)
+| Must-have | Status |
+| --- | --- |
+| Show every value from the API as text, never as HTML | Done |
+| Show `data_notice` while sample data is used, and the date of each list | Done |
+| No percentages, no fake urgency, no dark patterns | Done |
+| "Save this check" unticked by default; the code shown once, with copy and delete | Done. "Remember on this device" is a separate choice |
+| Contrast, icons and words with every colour, alternative texts, keyboard, visible focus | Done, tested with axe on every page in English and Hindi. Not yet tried by someone who uses a screen reader every day |
+| Privacy page, 18+ notice, names of the companies involved | Done (`/privacy`): Cloudflare, and Anthropic when screenshots are on. A lawyer still has to read it |
+| Grievance contact | **Open.** Only the team can name one. Put it in `GRIEVANCE_CONTACT` in `src/config.ts` and the page shows it |
+| Terms of use | **Open.** Not written, needs a lawyer |
+| The site's address in `ASLI_CORS_ALLOW_ORIGINS` | Not needed: the website and the API share one address |
 
-Third-party skills are code and instructions from other people: read each before installing it.
+## What could come next
 
-## Design direction notes from your message (filtered for Asli)
-Map every screen first (there are about four: input, checking, verdict, saved check), lock the design
-system before screen one, build one screen at a time, and use the API's data shape as the contract.
-Avoid the "AI tells" you listed (pulsing dots, sparkle icons, glows, cards everywhere, made-up stats).
-For a trust product, the "basic but not basic" calm, high-contrast style fits better than a
-marquee or wardrobe hero; the verdict card *is* the hero.
+- Screenshots on the public site: needs an API key as a Worker secret, and the reading code in the Worker.
+- Hindi: a native speaker should read all texts, and names written in Hindi letters should be found.
+- A real SEBI register (DATA_SOURCES.md).
+
+## Skills and references you shared
+
+Kept as you sent them. Read each one before installing it: skills are code and instructions from other people.
+
+- <https://github.com/nextlevelbuilder/ui-ux-pro-max-skill>
+- <https://github.com/pbakaus/impeccable>
+- <https://github.com/google/elephant-goldfish-model>
+- <https://github.com/emilkowalski/skills>
+- <https://github.com/Leonxlnx/taste-skill>
+- <https://github.com/affaan-m/ECC>
+- <https://github.com/cathrynlavery/diagram-design>
+- <https://claudemarketplaces.com/skills/anthropics/skills/frontend-design>
+- <https://claudemarketplaces.com/skills/addyosmani/agent-skills/frontend-ui-engineering>
+- <https://claudemarketplaces.com/skills/leonxlnx/taste-skill/design-taste-frontend>
+- <https://claudemarketplaces.com/skills/nexu-io/open-design/dashboard> (Asli is not a dashboard; probably skip)
+- <https://claudemarketplaces.com/skills/grafana/skills/dashboarding> (same)
