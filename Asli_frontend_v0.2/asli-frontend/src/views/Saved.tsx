@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { StoredCheck } from "../api/types";
 import { api, asError, errorText, type AsliError } from "../api/client";
+import { inLang } from "../api/hindi";
 import { useText } from "../env";
 import { scrollToEl } from "../motion/lenis";
 import { motionAllowed } from "../motion/prefs";
@@ -8,7 +9,7 @@ import { Icon } from "../ui/Icon";
 import { Notice } from "../ui/Notice";
 import { loadHistory, removeHistory, type SavedEntry } from "../ui/history";
 import { CLAIM_ICON } from "./evidence";
-import { TONE, fmtDate } from "./labels";
+import { TONE, fmtDate, headTone, headline, realBut } from "./labels";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
@@ -18,7 +19,7 @@ function Found({ check, token, onDeleted }: { check: StoredCheck; token: string;
   const [step, setStep] = useState<"look" | "ask" | "sending">("look");
   const [problem, setProblem] = useState<string | null>(null);
   const heading = useRef<HTMLHeadingElement>(null), keep = useRef<HTMLButtonElement>(null);
-  const { verdict, results } = check.stored;
+  const { verdict, results } = check.stored, worded = !!check.stored.wording_warning, tone = headTone(verdict, worded), real = worded ? realBut(results) : null;
 
   useEffect(() => { const h = heading.current!; scrollToEl(h.closest("section")!, motionAllowed()); h.focus({ preventScroll: true }); }, []);
   useEffect(() => { if (step === "ask") keep.current?.focus(); }, [step]);
@@ -31,10 +32,11 @@ function Found({ check, token, onDeleted }: { check: StoredCheck; token: string;
   };
 
   return (
-    <section className={`sheet saved-result tone-${TONE[verdict]}`} aria-labelledby="found-title">
-      <h2 id="found-title" ref={heading} tabIndex={-1}><Icon name={TONE[verdict]} size={36} />{S.verdictLabel[verdict]}</h2>
+    <section className={`sheet saved-result tone-${tone} ${worded ? "worded" : ""}`} aria-labelledby="found-title">
+      <h2 id="found-title" ref={heading} tabIndex={-1}><Icon name={tone} size={36} />{headline(verdict, worded, S)}</h2>
+      {real && <p className="safety-line">{inLang(real, lang)}</p>}
       <p>{S.savedFoundDates(fmtDate(check.created_at, lang), fmtDate(check.expires_at, lang))}</p>
-      {results.some((r) => r.outcome === "match") && <p className="safety-line">{S.safetyLine}</p>}
+      {!worded && results.some((r) => r.outcome === "match") && <p className="safety-line">{S.safetyLine}</p>}
       {results.length === 0 ? <p>{S.savedNoClaims}</p> : (
         <ol className="found-claims">
           {results.map((r, i) => (
@@ -72,10 +74,10 @@ function OnThisDevice({ list, busy, onOpen, onForget }: { list: SavedEntry[]; bu
         <>
           <ul>
             {list.map((e) => {
-              const which = `${S.verdictLabel[e.verdict]}, ${fmtDate(e.created_at, lang)}`;
+              const tone = headTone(e.verdict, !!e.worded), head = headline(e.verdict, !!e.worded, S), which = `${head}, ${fmtDate(e.created_at, lang)}`;
               return (
-                <li key={e.check_id} className={`tone-${TONE[e.verdict]}`}>
-                  <div><p className="outcome"><Icon name={TONE[e.verdict]} />{S.verdictLabel[e.verdict]}</p>
+                <li key={e.check_id} className={`tone-${tone}`}>
+                  <div><p className="outcome"><Icon name={tone} />{head}</p>
                     <p className="small muted">{fmtDate(e.created_at, lang)}, {S.savedUntil(fmtDate(e.expires_at, lang))}</p></div>
                   <div className="btn-row">
                     <button type="button" className="btn" onClick={() => onOpen(e)} disabled={busy} aria-label={`${S.savedViewBtn}: ${which}`}>{S.savedViewBtn}</button>

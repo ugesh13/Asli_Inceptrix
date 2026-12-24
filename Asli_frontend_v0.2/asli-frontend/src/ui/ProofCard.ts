@@ -2,7 +2,7 @@ import type { CheckResponse } from "../api/types";
 import { inLang } from "../api/hindi";
 import { STRINGS, type Lang } from "../i18n";
 import { saveBlob } from "../views/download";
-import { TONE, fmtDate, type Tone } from "../views/labels";
+import { TONE, fmtDate, headTone, headline, type Tone } from "../views/labels";
 import { listsUsed } from "../views/share";
 
 const W = 1080, EDGE = 40, PAD = 96, INNER = W - PAD * 2;
@@ -31,32 +31,39 @@ function draw(g: CanvasRenderingContext2D, res: CheckResponse, lang: Lang, at: s
     }
     flush();
   };
-  const icon = (tone: Tone, x: number, top: number, size: number) => {
+  const icon = (tone: Tone, x: number, top: number, size: number, color = COLOR[tone]) => {
     g.save(); g.translate(x, top); g.scale(size / 20, size / 20);
-    g.strokeStyle = COLOR[tone]; g.lineWidth = 1.7; g.lineCap = g.lineJoin = "round";
+    g.strokeStyle = color; g.lineWidth = 1.7; g.lineCap = g.lineJoin = "round";
     g.stroke(new Path2D(SHAPE[tone])); g.restore();
   };
   const rule = (gap: number) => { y += gap; g.fillStyle = HAIR; g.fillRect(PAD, y, INNER, 2); y += gap; };
 
   text(S.shareHead(fmtDate(at, lang)), 30, 600, MUTED);
   y += 26;
-  const tone = TONE[res.verdict];
+  const worded = !!res.wording?.length, tone = headTone(res.verdict, worded);
   icon(tone, PAD, y + 8, 84);
-  text(S.verdictLabel[res.verdict], 84, 800, COLOR[tone], 1.15, PAD + 108, INNER - 108);
+  text(headline(res.verdict, worded, S), 84, 800, COLOR[tone], 1.15, PAD + 108, INNER - 108);
   y += 14;
   text(say(res.summary), 36, 500);
   for (const c of res.contradictions ?? []) { y += 8; text(say(c), 32, 600, COLOR.warning); }
-  if (res.results.some((r) => r.outcome === "match")) { y += 10; text(S.safetyLine, 32, 700); }
+  if (!worded && res.results.some((r) => r.outcome === "match")) { y += 10; text(S.safetyLine, 32, 700); }
 
   for (const r of res.results) {
     rule(30);
-    const t = TONE[r.outcome];
-    icon(t, PAD, y + 4, 40);
-    text(`${S.outcomeWord[r.outcome]}: ${S.claimType[r.claim_type]}`, 34, 700, COLOR[t], 1.4, PAD + 56, INNER - 56);
+    const t = TONE[r.outcome], color = worded && t === "match" ? INK : COLOR[t]; // no match colour beside a warning
+    icon(t, PAD, y + 4, 40, color);
+    text(`${S.outcomeWord[r.outcome]}: ${S.claimType[r.claim_type]}`, 34, 700, color, 1.4, PAD + 56, INNER - 56);
     // Contact details in the message are the sender's: we don't help to pass them on.
     if (r.claim_type !== "contact_details") text(r.claimed, 34, 700, INK, 1.4, PAD + 56, INNER - 56);
     text(say(r.explanation), 30, 400, INK, 1.4, PAD + 56, INNER - 56);
     text(`${S.doesNotProve} ${say(r.limits)}`, 27, 400, MUTED, 1.4, PAD + 56, INNER - 56);
+  }
+
+  if (res.wording?.length) {
+    rule(30);
+    icon("warning", PAD, y + 4, 40);
+    text(S.wordingTitle(res.wording.length), 34, 700, COLOR.warning, 1.4, PAD + 56, INNER - 56);
+    for (const w of res.wording) { y += 6; text(say(w.reason), 30, 400, INK, 1.4, PAD + 56, INNER - 56); }
   }
 
   rule(34);
@@ -95,5 +102,5 @@ export async function saveProofCard(res: CheckResponse, lang: Lang, at: string) 
   draw(g, res, lang, at);
   const blob = await new Promise<Blob | null>((ok) => canvas.toBlob(ok, "image/png"));
   if (!blob) throw new Error("no image");
-  saveBlob(blob, `asli-${res.verdict.replace(/_/g, "-")}.png`);
+  saveBlob(blob, `asli-${res.wording?.length ? "warning-signs" : res.verdict.replace(/_/g, "-")}.png`);
 }

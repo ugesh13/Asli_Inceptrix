@@ -11,10 +11,11 @@ both must pass and the wording both must produce: change them together.
 """
 import re
 from datetime import date, datetime, timedelta, timezone
+from itertools import islice
 
 from app import records
 from app.normalize import digits, domain_of, names_match
-from app.schemas import (VERDICT_LABEL, CheckResponse, ClaimResult, Claims, Evidence)
+from app.schemas import (VERDICT_LABEL, WORDING_LABEL, CheckResponse, ClaimResult, Claims, Evidence)
 
 DISCLAIMER = ("Asli compares claims with copies of official lists. 'Records match' is not a safety "
               "guarantee: scammers copy real registration numbers. A warning is a sign to stop and "
@@ -243,6 +244,16 @@ def check_share(ctx: Ctx, share: dict) -> ClaimResult:
                        evidence=ev)
 
 
+def real_but(results: list[ClaimResult]) -> str | None:
+    """What a match is worth beside warning signs in the wording. Says "real" only when every share, or number, matched."""
+    for kind, one, more in (("listed_share", "The share is", "The shares are"),
+                            ("sebi_registration", "The registration is", "The registrations are")):
+        found = [r.outcome for r in results if r.claim_type == kind]
+        if found and all(o == "match" for o in found):
+            return f"{one if len(found) == 1 else more} real, but that doesn't make this offer safe."
+    return None
+
+
 def decide(ctx: Ctx, claims: Claims, extracted_by: str = "rules") -> CheckResponse:
     results: list[ClaimResult] = []
     for reg in claims.sebi_reg_nos:
@@ -252,7 +263,10 @@ def decide(ctx: Ctx, claims: Claims, extracted_by: str = "rules") -> CheckRespon
             results.append(c)
     if not claims.sebi_reg_nos:
         results += [check_name_only(ctx, n) for n in claims.adviser_names]
-    results += [check_share(ctx, s) for s in claims.shares]
+    # Words in capitals beside "buy" or "target" are shares only when NSE lists them.
+    listed = (s for s in claims.maybe_symbols if ctx.nse and records.nse_by_symbol(ctx.conn, ctx.nse, s))
+    bare = [{"symbol": s, "exchange": None} for s in islice(listed, 5 - len(claims.shares))]
+    results += [check_share(ctx, s) for s in [*claims.shares, *bare]]
 
     outcomes = [r.outcome for r in results]
     if "warning" in outcomes:
@@ -263,11 +277,15 @@ def decide(ctx: Ctx, claims: Claims, extracted_by: str = "rules") -> CheckRespon
         verdict = "cant_confirm"
 
     n_w, n_m, n_c = outcomes.count("warning"), outcomes.count("match"), outcomes.count("cant_confirm")
-    parts = [text for n, text in ((n_w, count(n_w, "warning sign", "warning signs")),
-                                  (n_m, count(n_m, "record matches", "records match")),
+    # With warning signs in the wording, the answer never leads with "Records match", nor counts matches in its summary.
+    where = " in the records" if claims.wording else ""
+    parts = [text for n, text in ((n_w, count(n_w, "warning sign", "warning signs") + where),
+                                  (0 if claims.wording else n_m, count(n_m, "record matches", "records match")),
                                   (n_c, count(n_c, "claim we can't confirm", "claims we can't confirm"))) if n]
     summary = (", ".join(parts) + "." if parts else
                "We found nothing we could check: no SEBI registration number, adviser name or share symbol.")
+    if claims.wording and (real := real_but(results)):
+        summary = f"{real} {summary}" if parts else real
 
     contradictions: list[str] = []
     if len(claims.sebi_reg_nos) > 1:
@@ -315,7 +333,7 @@ def decide(ctx: Ctx, claims: Claims, extracted_by: str = "rules") -> CheckRespon
         not_checked.append("Who owns the UPI ID: we can't look that up. Check it on SEBI Check before you pay.")
     if claims.domains:
         not_checked.append("Website or app links: we don't open them or check where they lead.")
-    not_checked.append("The wording: we don't judge promises such as guaranteed returns.")
+    not_checked.append("The wording, beyond a few common warning phrases. A scam can be written without any of them.")
 
     lists = [(name, ds) for name, ds in (("SEBI register", ctx.sebi), ("NSE share list", ctx.nse)) if ds]
     notices = []
@@ -328,7 +346,7 @@ def decide(ctx: Ctx, claims: Claims, extracted_by: str = "rules") -> CheckRespon
                 "confirm anything from it." for name, ds in lists if not ds.is_sample and not ctx.fresh(ds)]
     notice = " ".join(notices) or None
 
-    return CheckResponse(verdict=verdict, verdict_label=VERDICT_LABEL[verdict], summary=summary,
-                         results=results, contradictions=contradictions, upi_signals=upi_signals,
+    return CheckResponse(verdict=verdict, verdict_label=WORDING_LABEL if claims.wording else VERDICT_LABEL[verdict], summary=summary,
+                         results=results, contradictions=contradictions, upi_signals=upi_signals, wording=claims.wording,
                          not_checked=not_checked, data_notice=notice,
                          disclaimer=DISCLAIMER, extracted_by=extracted_by)

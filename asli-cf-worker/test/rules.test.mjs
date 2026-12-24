@@ -28,10 +28,31 @@ for (const c of spec.cases) {
     if (want.upi) assert.deepEqual(out.upi_signals.map((u) => u.signal), want.upi);
     if (want.not_checked) assert.equal(out.not_checked.length, want.not_checked);
     if (want.in_message) assert.deepEqual(out.results.map((r) => r.in_message), want.in_message);
+    assert.equal(out.verdict_label === "Warning signs in the wording", out.wording.length > 0);
+    if (out.wording.length) assert.doesNotMatch(out.summary, /match/);
+    if (want.label) assert.equal(out.verdict_label, want.label);
+    if (want.summary) assert.equal(out.summary, want.summary);
+    if (want.wording) assert.deepEqual(Object.fromEntries(out.wording.map((w) => [w.kind, w.phrases])), want.wording);
     // Word for word the same answer as the Python engine.
     assert.deepEqual(JSON.parse(JSON.stringify(out)), golden[c.name]);
   });
 }
+
+test("wording.js holds the patterns of wording.py, letter for letter", () => {
+  const file = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
+  const py = Array.from(file("../../asli-backend/app/wording.py").split("def _compile")[0].matchAll(/\br"([^"]*)"/g), (m) => m[1]);
+  const js = Array.from(file("../wording.js").split("const expand")[0].matchAll(/String\.raw`([^`]*)`/g), (m) => m[1]);
+  assert.ok(py.length > 40);
+  assert.deepEqual(js, py);
+});
+
+test("wording changes only what is read first, never the verdict or the results", () => {
+  for (const c of spec.cases) {
+    const claims = extractClaims(c.text), day = c.today ?? spec.today;
+    const { wording: _a, verdict_label: _b, summary: _c, ...withIt } = decide(claims, lists(c), day), { wording: _d, verdict_label: _e, summary: _f, ...without } = decide({ ...claims, wording: [] }, lists(c), day);
+    assert.deepEqual(withIt, without, c.name);
+  }
+});
 
 test("golden.json covers every case", () => {
   assert.deepEqual(Object.keys(golden).sort(), spec.cases.map((c) => c.name).sort());
@@ -66,7 +87,7 @@ test("the same fields are found as in asli-backend/tests/test_extract.py", () =>
 });
 
 test("text made to slow the patterns down is still read quickly", () => {
-  for (const nasty of ["a.".repeat(2000), "a-".repeat(2000), "a@".repeat(2000), "name:" + "A ".repeat(1990), "9".repeat(4000), "IN".repeat(2000), "@".repeat(4000)]) {
+  for (const nasty of ["a.".repeat(2000), "a-".repeat(2000), "a@".repeat(2000), "name:" + "A ".repeat(1990), "9".repeat(4000), "IN".repeat(2000), "@".repeat(4000), "join ".repeat(800), "guaranteed ".repeat(360), "5% ".repeat(1300), "share ".repeat(660), "SEBI no ".repeat(500), "after joining ".repeat(280), "BUY INFY ".repeat(440)]) {
     const t = performance.now();
     extractClaims(nasty);
     const ms = performance.now() - t;

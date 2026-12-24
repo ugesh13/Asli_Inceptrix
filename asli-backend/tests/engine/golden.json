@@ -1,8 +1,8 @@
 {
  "example 1 on the site: real-looking number, different phone, share not on NSE": {
   "verdict": "warning_sign",
-  "verdict_label": "Warning sign",
-  "summary": "2 warning signs, 1 claim we can't confirm.",
+  "verdict_label": "Warning signs in the wording",
+  "summary": "2 warning signs in the records, 1 claim we can't confirm.",
   "results": [
    {
     "claim_type": "sebi_registration",
@@ -74,8 +74,17 @@
    "INH990000201 is in the register, but the phone in this message is not the one listed there."
   ],
   "upi_signals": [],
+  "wording": [
+   {
+    "kind": "guaranteed_returns",
+    "phrases": [
+     "Guaranteed 40% returns"
+    ],
+    "reason": "Nobody can guarantee a return, and SEBI-registered advisers are not allowed to promise one."
+   }
+  ],
   "not_checked": [
-   "The wording: we don't judge promises such as guaranteed returns."
+   "The wording, beyond a few common warning phrases. A scam can be written without any of them."
   ],
   "data_notice": "SAMPLE DATA: the SEBI register on this server is a small, made-up sample, not the real records. Results are for testing the prototype only.",
   "disclaimer": "Asli compares claims with copies of official lists. 'Records match' is not a safety guarantee: scammers copy real registration numbers. A warning is a sign to stop and check, not proof of fraud. This is not legal or investment advice. If you have lost money, call 1930 or report at cybercrime.gov.in.",
@@ -141,8 +150,9 @@
   ],
   "contradictions": [],
   "upi_signals": [],
+  "wording": [],
   "not_checked": [
-   "The wording: we don't judge promises such as guaranteed returns."
+   "The wording, beyond a few common warning phrases. A scam can be written without any of them."
   ],
   "data_notice": "SAMPLE DATA: the SEBI register on this server is a small, made-up sample, not the real records. Results are for testing the prototype only.",
   "disclaimer": "Asli compares claims with copies of official lists. 'Records match' is not a safety guarantee: scammers copy real registration numbers. A warning is a sign to stop and check, not proof of fraud. This is not legal or investment advice. If you have lost money, call 1930 or report at cybercrime.gov.in.",
@@ -152,13 +162,36 @@
  },
  "example 3 on the site: nothing to look up": {
   "verdict": "cant_confirm",
-  "verdict_label": "Can't confirm",
+  "verdict_label": "Warning signs in the wording",
   "summary": "We found nothing we could check: no SEBI registration number, adviser name or share symbol.",
   "results": [],
   "contradictions": [],
   "upi_signals": [],
+  "wording": [
+   {
+    "kind": "guaranteed_returns",
+    "phrases": [
+     "Guaranteed 40% monthly returns"
+    ],
+    "reason": "Nobody can guarantee a return, and SEBI-registered advisers are not allowed to promise one."
+   },
+   {
+    "kind": "return_in_time",
+    "phrases": [
+     "40% monthly returns"
+    ],
+    "reason": "Nobody can fix in advance what an investment will earn in a set time."
+   },
+   {
+    "kind": "urgency",
+    "phrases": [
+     "join now"
+    ],
+    "reason": "Pressure to act now is there to stop you from checking."
+   }
+  ],
   "not_checked": [
-   "The wording: we don't judge promises such as guaranteed returns."
+   "The wording, beyond a few common warning phrases. A scam can be written without any of them."
   ],
   "data_notice": "SAMPLE DATA: the SEBI register on this server is a small, made-up sample, not the real records. Results are for testing the prototype only.",
   "disclaimer": "Asli compares claims with copies of official lists. 'Records match' is not a safety guarantee: scammers copy real registration numbers. A warning is a sign to stop and check, not proof of fraud. This is not legal or investment advice. If you have lost money, call 1930 or report at cybercrime.gov.in.",
@@ -247,9 +280,10 @@
   ],
   "contradictions": [],
   "upi_signals": [],
+  "wording": [],
   "not_checked": [
    "Website or app links: we don't open them or check where they lead.",
-   "The wording: we don't judge promises such as guaranteed returns."
+   "The wording, beyond a few common warning phrases. A scam can be written without any of them."
   ],
   "data_notice": null,
   "disclaimer": "Asli compares claims with copies of official lists. 'Records match' is not a safety guarantee: scammers copy real registration numbers. A warning is a sign to stop and check, not proof of fraud. This is not legal or investment advice. If you have lost money, call 1930 or report at cybercrime.gov.in.",
@@ -291,8 +325,9 @@
   ],
   "contradictions": [],
   "upi_signals": [],
+  "wording": [],
   "not_checked": [
-   "The wording: we don't judge promises such as guaranteed returns."
+   "The wording, beyond a few common warning phrases. A scam can be written without any of them."
   ],
   "data_notice": null,
   "disclaimer": "Asli compares claims with copies of official lists. 'Records match' is not a safety guarantee: scammers copy real registration numbers. A warning is a sign to stop and check, not proof of fraud. This is not legal or investment advice. If you have lost money, call 1930 or report at cybercrime.gov.in.",
@@ -348,8 +383,9 @@
   ],
   "contradictions": [],
   "upi_signals": [],
+  "wording": [],
   "not_checked": [
-   "The wording: we don't judge promises such as guaranteed returns."
+   "The wording, beyond a few common warning phrases. A scam can be written without any of them."
   ],
   "data_notice": "SAMPLE DATA: the SEBI register on this server is a small, made-up sample, not the real records. Results are for testing the prototype only.",
   "disclaimer": "Asli compares claims with copies of official lists. 'Records match' is not a safety guarantee: scammers copy real registration numbers. A warning is a sign to stop and check, not proof of fraud. This is not legal or investment advice. If you have lost money, call 1930 or report at cybercrime.gov.in.",
@@ -405,8 +441,9 @@
   ],
   "contradictions": [],
   "upi_signals": [],
+  "wording": [],
   "not_checked": [
-   "The wording: we don't judge promises such as guaranteed returns."
+   "The wording, beyond a few common warning phrases. A scam can be written without any of them."
   ],
   "data_notice": "SAMPLE DATA: the SEBI register on this server is a small, made-up sample, not the real records. Results are for testing the prototype only. OUT OF DATE: our copy of the NSE share list is from 18 Dec 2026. Until it is updated we can't confirm anything from it.",
   "disclaimer": "Asli compares claims with copies of official lists. 'Records match' is not a safety guarantee: scammers copy real registration numbers. A warning is a sign to stop and check, not proof of fraud. This is not legal or investment advice. If you have lost money, call 1930 or report at cybercrime.gov.in.",
@@ -470,8 +507,9 @@
   ],
   "contradictions": [],
   "upi_signals": [],
+  "wording": [],
   "not_checked": [
-   "The wording: we don't judge promises such as guaranteed returns."
+   "The wording, beyond a few common warning phrases. A scam can be written without any of them."
   ],
   "data_notice": "OUT OF DATE: our copy of the SEBI register is from 1 Oct 2026. Until it is updated we can't confirm anything from it.",
   "disclaimer": "Asli compares claims with copies of official lists. 'Records match' is not a safety guarantee: scammers copy real registration numbers. A warning is a sign to stop and check, not proof of fraud. This is not legal or investment advice. If you have lost money, call 1930 or report at cybercrime.gov.in.",
@@ -504,8 +542,9 @@
   ],
   "contradictions": [],
   "upi_signals": [],
+  "wording": [],
   "not_checked": [
-   "The wording: we don't judge promises such as guaranteed returns."
+   "The wording, beyond a few common warning phrases. A scam can be written without any of them."
   ],
   "data_notice": "OUT OF DATE: our copy of the SEBI register is from 1 Oct 2026. Until it is updated we can't confirm anything from it.",
   "disclaimer": "Asli compares claims with copies of official lists. 'Records match' is not a safety guarantee: scammers copy real registration numbers. A warning is a sign to stop and check, not proof of fraud. This is not legal or investment advice. If you have lost money, call 1930 or report at cybercrime.gov.in.",
@@ -538,8 +577,9 @@
   ],
   "contradictions": [],
   "upi_signals": [],
+  "wording": [],
   "not_checked": [
-   "The wording: we don't judge promises such as guaranteed returns."
+   "The wording, beyond a few common warning phrases. A scam can be written without any of them."
   ],
   "data_notice": "SAMPLE DATA: the SEBI register on this server is a small, made-up sample, not the real records. Results are for testing the prototype only.",
   "disclaimer": "Asli compares claims with copies of official lists. 'Records match' is not a safety guarantee: scammers copy real registration numbers. A warning is a sign to stop and check, not proof of fraud. This is not legal or investment advice. If you have lost money, call 1930 or report at cybercrime.gov.in.",
@@ -572,8 +612,9 @@
   ],
   "contradictions": [],
   "upi_signals": [],
+  "wording": [],
   "not_checked": [
-   "The wording: we don't judge promises such as guaranteed returns."
+   "The wording, beyond a few common warning phrases. A scam can be written without any of them."
   ],
   "data_notice": null,
   "disclaimer": "Asli compares claims with copies of official lists. 'Records match' is not a safety guarantee: scammers copy real registration numbers. A warning is a sign to stop and check, not proof of fraud. This is not legal or investment advice. If you have lost money, call 1930 or report at cybercrime.gov.in.",
@@ -629,8 +670,9 @@
   ],
   "contradictions": [],
   "upi_signals": [],
+  "wording": [],
   "not_checked": [
-   "The wording: we don't judge promises such as guaranteed returns."
+   "The wording, beyond a few common warning phrases. A scam can be written without any of them."
   ],
   "data_notice": "SAMPLE DATA: the SEBI register and NSE share list on this server are small, made-up samples, not the real records. Results are for testing the prototype only.",
   "disclaimer": "Asli compares claims with copies of official lists. 'Records match' is not a safety guarantee: scammers copy real registration numbers. A warning is a sign to stop and check, not proof of fraud. This is not legal or investment advice. If you have lost money, call 1930 or report at cybercrime.gov.in.",
@@ -670,8 +712,9 @@
   ],
   "contradictions": [],
   "upi_signals": [],
+  "wording": [],
   "not_checked": [
-   "The wording: we don't judge promises such as guaranteed returns."
+   "The wording, beyond a few common warning phrases. A scam can be written without any of them."
   ],
   "data_notice": null,
   "disclaimer": "Asli compares claims with copies of official lists. 'Records match' is not a safety guarantee: scammers copy real registration numbers. A warning is a sign to stop and check, not proof of fraud. This is not legal or investment advice. If you have lost money, call 1930 or report at cybercrime.gov.in.",
@@ -713,8 +756,9 @@
   ],
   "contradictions": [],
   "upi_signals": [],
+  "wording": [],
   "not_checked": [
-   "The wording: we don't judge promises such as guaranteed returns."
+   "The wording, beyond a few common warning phrases. A scam can be written without any of them."
   ],
   "data_notice": "SAMPLE DATA: the SEBI register on this server is a small, made-up sample, not the real records. Results are for testing the prototype only.",
   "disclaimer": "Asli compares claims with copies of official lists. 'Records match' is not a safety guarantee: scammers copy real registration numbers. A warning is a sign to stop and check, not proof of fraud. This is not legal or investment advice. If you have lost money, call 1930 or report at cybercrime.gov.in.",
@@ -756,8 +800,9 @@
   ],
   "contradictions": [],
   "upi_signals": [],
+  "wording": [],
   "not_checked": [
-   "The wording: we don't judge promises such as guaranteed returns."
+   "The wording, beyond a few common warning phrases. A scam can be written without any of them."
   ],
   "data_notice": null,
   "disclaimer": "Asli compares claims with copies of official lists. 'Records match' is not a safety guarantee: scammers copy real registration numbers. A warning is a sign to stop and check, not proof of fraud. This is not legal or investment advice. If you have lost money, call 1930 or report at cybercrime.gov.in.",
@@ -799,8 +844,9 @@
   ],
   "contradictions": [],
   "upi_signals": [],
+  "wording": [],
   "not_checked": [
-   "The wording: we don't judge promises such as guaranteed returns."
+   "The wording, beyond a few common warning phrases. A scam can be written without any of them."
   ],
   "data_notice": null,
   "disclaimer": "Asli compares claims with copies of official lists. 'Records match' is not a safety guarantee: scammers copy real registration numbers. A warning is a sign to stop and check, not proof of fraud. This is not legal or investment advice. If you have lost money, call 1930 or report at cybercrime.gov.in.",
@@ -842,8 +888,9 @@
   ],
   "contradictions": [],
   "upi_signals": [],
+  "wording": [],
   "not_checked": [
-   "The wording: we don't judge promises such as guaranteed returns."
+   "The wording, beyond a few common warning phrases. A scam can be written without any of them."
   ],
   "data_notice": null,
   "disclaimer": "Asli compares claims with copies of official lists. 'Records match' is not a safety guarantee: scammers copy real registration numbers. A warning is a sign to stop and check, not proof of fraud. This is not legal or investment advice. If you have lost money, call 1930 or report at cybercrime.gov.in.",
@@ -888,8 +935,9 @@
    "INH990000201 is in the SEBI register under a different name from the one in this message."
   ],
   "upi_signals": [],
+  "wording": [],
   "not_checked": [
-   "The wording: we don't judge promises such as guaranteed returns."
+   "The wording, beyond a few common warning phrases. A scam can be written without any of them."
   ],
   "data_notice": "SAMPLE DATA: the SEBI register on this server is a small, made-up sample, not the real records. Results are for testing the prototype only.",
   "disclaimer": "Asli compares claims with copies of official lists. 'Records match' is not a safety guarantee: scammers copy real registration numbers. A warning is a sign to stop and check, not proof of fraud. This is not legal or investment advice. If you have lost money, call 1930 or report at cybercrime.gov.in.",
@@ -934,8 +982,9 @@
    "INA990000101 is in the SEBI register under a different name from the one in this message."
   ],
   "upi_signals": [],
+  "wording": [],
   "not_checked": [
-   "The wording: we don't judge promises such as guaranteed returns."
+   "The wording, beyond a few common warning phrases. A scam can be written without any of them."
   ],
   "data_notice": null,
   "disclaimer": "Asli compares claims with copies of official lists. 'Records match' is not a safety guarantee: scammers copy real registration numbers. A warning is a sign to stop and check, not proof of fraud. This is not legal or investment advice. If you have lost money, call 1930 or report at cybercrime.gov.in.",
@@ -1001,8 +1050,9 @@
   ],
   "contradictions": [],
   "upi_signals": [],
+  "wording": [],
   "not_checked": [
-   "The wording: we don't judge promises such as guaranteed returns."
+   "The wording, beyond a few common warning phrases. A scam can be written without any of them."
   ],
   "data_notice": null,
   "disclaimer": "Asli compares claims with copies of official lists. 'Records match' is not a safety guarantee: scammers copy real registration numbers. A warning is a sign to stop and check, not proof of fraud. This is not legal or investment advice. If you have lost money, call 1930 or report at cybercrime.gov.in.",
@@ -1065,8 +1115,9 @@
   ],
   "contradictions": [],
   "upi_signals": [],
+  "wording": [],
   "not_checked": [
-   "The wording: we don't judge promises such as guaranteed returns."
+   "The wording, beyond a few common warning phrases. A scam can be written without any of them."
   ],
   "data_notice": null,
   "disclaimer": "Asli compares claims with copies of official lists. 'Records match' is not a safety guarantee: scammers copy real registration numbers. A warning is a sign to stop and check, not proof of fraud. This is not legal or investment advice. If you have lost money, call 1930 or report at cybercrime.gov.in.",
@@ -1135,9 +1186,10 @@
    "INH990000201 is in the register, but the phone, email and website in this message are not the ones listed there."
   ],
   "upi_signals": [],
+  "wording": [],
   "not_checked": [
    "Website or app links: we don't open them or check where they lead.",
-   "The wording: we don't judge promises such as guaranteed returns."
+   "The wording, beyond a few common warning phrases. A scam can be written without any of them."
   ],
   "data_notice": "SAMPLE DATA: the SEBI register on this server is a small, made-up sample, not the real records. Results are for testing the prototype only.",
   "disclaimer": "Asli compares claims with copies of official lists. 'Records match' is not a safety guarantee: scammers copy real registration numbers. A warning is a sign to stop and check, not proof of fraud. This is not legal or investment advice. If you have lost money, call 1930 or report at cybercrime.gov.in.",
@@ -1202,9 +1254,10 @@
    "INA990000101 is in the register, but the website in this message is not the one listed there."
   ],
   "upi_signals": [],
+  "wording": [],
   "not_checked": [
    "Website or app links: we don't open them or check where they lead.",
-   "The wording: we don't judge promises such as guaranteed returns."
+   "The wording, beyond a few common warning phrases. A scam can be written without any of them."
   ],
   "data_notice": null,
   "disclaimer": "Asli compares claims with copies of official lists. 'Records match' is not a safety guarantee: scammers copy real registration numbers. A warning is a sign to stop and check, not proof of fraud. This is not legal or investment advice. If you have lost money, call 1930 or report at cybercrime.gov.in.",
@@ -1241,9 +1294,10 @@
     "note": "Money would go to 'rahul.k77' on '@okbank', which may not be the adviser named. SEBI has asked registered firms to collect money through UPI IDs with '@valid' before the bank's name."
    }
   ],
+  "wording": [],
   "not_checked": [
    "Who owns the UPI ID: we can't look that up. Check it on SEBI Check before you pay.",
-   "The wording: we don't judge promises such as guaranteed returns."
+   "The wording, beyond a few common warning phrases. A scam can be written without any of them."
   ],
   "data_notice": "SAMPLE DATA: the SEBI register on this server is a small, made-up sample, not the real records. Results are for testing the prototype only.",
   "disclaimer": "Asli compares claims with copies of official lists. 'Records match' is not a safety guarantee: scammers copy real registration numbers. A warning is a sign to stop and check, not proof of fraud. This is not legal or investment advice. If you have lost money, call 1930 or report at cybercrime.gov.in.",
@@ -1253,7 +1307,7 @@
  },
  "a UPI ID at the end of a sentence is found": {
   "verdict": "cant_confirm",
-  "verdict_label": "Can't confirm",
+  "verdict_label": "Warning signs in the wording",
   "summary": "We found nothing we could check: no SEBI registration number, adviser name or share symbol.",
   "results": [],
   "contradictions": [],
@@ -1266,9 +1320,18 @@
     "note": "Money would go to 'rahul.k77' on '@okbank', which may not be the adviser named. SEBI has asked registered firms to collect money through UPI IDs with '@valid' before the bank's name."
    }
   ],
+  "wording": [
+   {
+    "kind": "urgency",
+    "phrases": [
+     "Only 3 seats left"
+    ],
+    "reason": "Pressure to act now is there to stop you from checking."
+   }
+  ],
   "not_checked": [
    "Who owns the UPI ID: we can't look that up. Check it on SEBI Check before you pay.",
-   "The wording: we don't judge promises such as guaranteed returns."
+   "The wording, beyond a few common warning phrases. A scam can be written without any of them."
   ],
   "data_notice": "SAMPLE DATA: the SEBI register on this server is a small, made-up sample, not the real records. Results are for testing the prototype only.",
   "disclaimer": "Asli compares claims with copies of official lists. 'Records match' is not a safety guarantee: scammers copy real registration numbers. A warning is a sign to stop and check, not proof of fraud. This is not legal or investment advice. If you have lost money, call 1930 or report at cybercrime.gov.in.",
@@ -1283,9 +1346,10 @@
   "results": [],
   "contradictions": [],
   "upi_signals": [],
+  "wording": [],
   "not_checked": [
    "The email address: we had nothing in the register to compare it with.",
-   "The wording: we don't judge promises such as guaranteed returns."
+   "The wording, beyond a few common warning phrases. A scam can be written without any of them."
   ],
   "data_notice": "SAMPLE DATA: the SEBI register on this server is a small, made-up sample, not the real records. Results are for testing the prototype only.",
   "disclaimer": "Asli compares claims with copies of official lists. 'Records match' is not a safety guarantee: scammers copy real registration numbers. A warning is a sign to stop and check, not proof of fraud. This is not legal or investment advice. If you have lost money, call 1930 or report at cybercrime.gov.in.",
@@ -1355,8 +1419,9 @@
    "The message gives more than one SEBI registration number."
   ],
   "upi_signals": [],
+  "wording": [],
   "not_checked": [
-   "The wording: we don't judge promises such as guaranteed returns."
+   "The wording, beyond a few common warning phrases. A scam can be written without any of them."
   ],
   "data_notice": "SAMPLE DATA: the SEBI register on this server is a small, made-up sample, not the real records. Results are for testing the prototype only.",
   "disclaimer": "Asli compares claims with copies of official lists. 'Records match' is not a safety guarantee: scammers copy real registration numbers. A warning is a sign to stop and check, not proof of fraud. This is not legal or investment advice. If you have lost money, call 1930 or report at cybercrime.gov.in.",
@@ -1398,8 +1463,9 @@
   ],
   "contradictions": [],
   "upi_signals": [],
+  "wording": [],
   "not_checked": [
-   "The wording: we don't judge promises such as guaranteed returns."
+   "The wording, beyond a few common warning phrases. A scam can be written without any of them."
   ],
   "data_notice": null,
   "disclaimer": "Asli compares claims with copies of official lists. 'Records match' is not a safety guarantee: scammers copy real registration numbers. A warning is a sign to stop and check, not proof of fraud. This is not legal or investment advice. If you have lost money, call 1930 or report at cybercrime.gov.in.",
@@ -1432,8 +1498,9 @@
   ],
   "contradictions": [],
   "upi_signals": [],
+  "wording": [],
   "not_checked": [
-   "The wording: we don't judge promises such as guaranteed returns."
+   "The wording, beyond a few common warning phrases. A scam can be written without any of them."
   ],
   "data_notice": null,
   "disclaimer": "Asli compares claims with copies of official lists. 'Records match' is not a safety guarantee: scammers copy real registration numbers. A warning is a sign to stop and check, not proof of fraud. This is not legal or investment advice. If you have lost money, call 1930 or report at cybercrime.gov.in.",
@@ -1461,8 +1528,9 @@
   ],
   "contradictions": [],
   "upi_signals": [],
+  "wording": [],
   "not_checked": [
-   "The wording: we don't judge promises such as guaranteed returns."
+   "The wording, beyond a few common warning phrases. A scam can be written without any of them."
   ],
   "data_notice": "SAMPLE DATA: the SEBI register on this server is a small, made-up sample, not the real records. Results are for testing the prototype only.",
   "disclaimer": "Asli compares claims with copies of official lists. 'Records match' is not a safety guarantee: scammers copy real registration numbers. A warning is a sign to stop and check, not proof of fraud. This is not legal or investment advice. If you have lost money, call 1930 or report at cybercrime.gov.in.",
@@ -1514,8 +1582,9 @@
   ],
   "contradictions": [],
   "upi_signals": [],
+  "wording": [],
   "not_checked": [
-   "The wording: we don't judge promises such as guaranteed returns."
+   "The wording, beyond a few common warning phrases. A scam can be written without any of them."
   ],
   "data_notice": "SAMPLE DATA: the SEBI register on this server is a small, made-up sample, not the real records. Results are for testing the prototype only.",
   "disclaimer": "Asli compares claims with copies of official lists. 'Records match' is not a safety guarantee: scammers copy real registration numbers. A warning is a sign to stop and check, not proof of fraud. This is not legal or investment advice. If you have lost money, call 1930 or report at cybercrime.gov.in.",
@@ -1530,8 +1599,9 @@
   "results": [],
   "contradictions": [],
   "upi_signals": [],
+  "wording": [],
   "not_checked": [
-   "The wording: we don't judge promises such as guaranteed returns."
+   "The wording, beyond a few common warning phrases. A scam can be written without any of them."
   ],
   "data_notice": "SAMPLE DATA: the SEBI register on this server is a small, made-up sample, not the real records. Results are for testing the prototype only.",
   "disclaimer": "Asli compares claims with copies of official lists. 'Records match' is not a safety guarantee: scammers copy real registration numbers. A warning is a sign to stop and check, not proof of fraud. This is not legal or investment advice. If you have lost money, call 1930 or report at cybercrime.gov.in.",
@@ -1581,8 +1651,9 @@
   ],
   "contradictions": [],
   "upi_signals": [],
+  "wording": [],
   "not_checked": [
-   "The wording: we don't judge promises such as guaranteed returns."
+   "The wording, beyond a few common warning phrases. A scam can be written without any of them."
   ],
   "data_notice": "SAMPLE DATA: the SEBI register on this server is a small, made-up sample, not the real records. Results are for testing the prototype only.",
   "disclaimer": "Asli compares claims with copies of official lists. 'Records match' is not a safety guarantee: scammers copy real registration numbers. A warning is a sign to stop and check, not proof of fraud. This is not legal or investment advice. If you have lost money, call 1930 or report at cybercrime.gov.in.",
@@ -1652,8 +1723,9 @@
    "The message gives more than one SEBI registration number."
   ],
   "upi_signals": [],
+  "wording": [],
   "not_checked": [
-   "The wording: we don't judge promises such as guaranteed returns."
+   "The wording, beyond a few common warning phrases. A scam can be written without any of them."
   ],
   "data_notice": "SAMPLE DATA: the SEBI register on this server is a small, made-up sample, not the real records. Results are for testing the prototype only.",
   "disclaimer": "Asli compares claims with copies of official lists. 'Records match' is not a safety guarantee: scammers copy real registration numbers. A warning is a sign to stop and check, not proof of fraud. This is not legal or investment advice. If you have lost money, call 1930 or report at cybercrime.gov.in.",
@@ -1718,8 +1790,9 @@
    "INH990000201 is in the register, but the phone in this message is not the one listed there."
   ],
   "upi_signals": [],
+  "wording": [],
   "not_checked": [
-   "The wording: we don't judge promises such as guaranteed returns."
+   "The wording, beyond a few common warning phrases. A scam can be written without any of them."
   ],
   "data_notice": "SAMPLE DATA: the SEBI register on this server is a small, made-up sample, not the real records. Results are for testing the prototype only.",
   "disclaimer": "Asli compares claims with copies of official lists. 'Records match' is not a safety guarantee: scammers copy real registration numbers. A warning is a sign to stop and check, not proof of fraud. This is not legal or investment advice. If you have lost money, call 1930 or report at cybercrime.gov.in.",
@@ -1761,8 +1834,9 @@
   ],
   "contradictions": [],
   "upi_signals": [],
+  "wording": [],
   "not_checked": [
-   "The wording: we don't judge promises such as guaranteed returns."
+   "The wording, beyond a few common warning phrases. A scam can be written without any of them."
   ],
   "data_notice": "SAMPLE DATA: the SEBI register on this server is a small, made-up sample, not the real records. Results are for testing the prototype only.",
   "disclaimer": "Asli compares claims with copies of official lists. 'Records match' is not a safety guarantee: scammers copy real registration numbers. A warning is a sign to stop and check, not proof of fraud. This is not legal or investment advice. If you have lost money, call 1930 or report at cybercrime.gov.in.",
@@ -1772,14 +1846,23 @@
  },
  "a phone number with no registration number has nothing to be compared with": {
   "verdict": "cant_confirm",
-  "verdict_label": "Can't confirm",
+  "verdict_label": "Warning signs in the wording",
   "summary": "We found nothing we could check: no SEBI registration number, adviser name or share symbol.",
   "results": [],
   "contradictions": [],
   "upi_signals": [],
+  "wording": [
+   {
+    "kind": "guaranteed_returns",
+    "phrases": [
+     "Sure-shot tips"
+    ],
+    "reason": "Nobody can guarantee a return, and SEBI-registered advisers are not allowed to promise one."
+   }
+  ],
   "not_checked": [
    "The phone number: we had nothing in the register to compare it with.",
-   "The wording: we don't judge promises such as guaranteed returns."
+   "The wording, beyond a few common warning phrases. A scam can be written without any of them."
   ],
   "data_notice": "SAMPLE DATA: the SEBI register on this server is a small, made-up sample, not the real records. Results are for testing the prototype only.",
   "disclaimer": "Asli compares claims with copies of official lists. 'Records match' is not a safety guarantee: scammers copy real registration numbers. A warning is a sign to stop and check, not proof of fraud. This is not legal or investment advice. If you have lost money, call 1930 or report at cybercrime.gov.in.",
@@ -1842,8 +1925,9 @@
   ],
   "contradictions": [],
   "upi_signals": [],
+  "wording": [],
   "not_checked": [
-   "The wording: we don't judge promises such as guaranteed returns."
+   "The wording, beyond a few common warning phrases. A scam can be written without any of them."
   ],
   "data_notice": "SAMPLE DATA: the SEBI register on this server is a small, made-up sample, not the real records. Results are for testing the prototype only.",
   "disclaimer": "Asli compares claims with copies of official lists. 'Records match' is not a safety guarantee: scammers copy real registration numbers. A warning is a sign to stop and check, not proof of fraud. This is not legal or investment advice. If you have lost money, call 1930 or report at cybercrime.gov.in.",
@@ -1876,10 +1960,920 @@
   ],
   "contradictions": [],
   "upi_signals": [],
+  "wording": [],
   "not_checked": [
-   "The wording: we don't judge promises such as guaranteed returns."
+   "The wording, beyond a few common warning phrases. A scam can be written without any of them."
   ],
   "data_notice": "SAMPLE DATA: the SEBI register on this server is a small, made-up sample, not the real records. Results are for testing the prototype only.",
+  "disclaimer": "Asli compares claims with copies of official lists. 'Records match' is not a safety guarantee: scammers copy real registration numbers. A warning is a sign to stop and check, not proof of fraud. This is not legal or investment advice. If you have lost money, call 1930 or report at cybercrime.gov.in.",
+  "extracted_by": "rules",
+  "stored": null,
+  "save_failed": false
+ },
+ "wording: promise, time limit, VIP group and payment, with no change to the verdict": {
+  "verdict": "cant_confirm",
+  "verdict_label": "Warning signs in the wording",
+  "summary": "We found nothing we could check: no SEBI registration number, adviser name or share symbol.",
+  "results": [],
+  "contradictions": [],
+  "upi_signals": [
+   {
+    "upi_id": "scamtips@okaxis",
+    "handle": "scamtips",
+    "psp": "okaxis",
+    "signal": "unverified_payee",
+    "note": "Money would go to 'scamtips' on '@okaxis', which may not be the adviser named. SEBI has asked registered firms to collect money through UPI IDs with '@valid' before the bank's name."
+   }
+  ],
+  "wording": [
+   {
+    "kind": "guaranteed_returns",
+    "phrases": [
+     "Guaranteed 300% returns"
+    ],
+    "reason": "Nobody can guarantee a return, and SEBI-registered advisers are not allowed to promise one."
+   },
+   {
+    "kind": "return_in_time",
+    "phrases": [
+     "300% returns in 15 days"
+    ],
+    "reason": "Nobody can fix in advance what an investment will earn in a set time."
+   },
+   {
+    "kind": "paid_group",
+    "phrases": [
+     "VIP Telegram"
+    ],
+    "reason": "Scam tips are often passed around in paid or VIP groups. Paying for a tip doesn't make it true."
+   },
+   {
+    "kind": "joining_fee",
+    "phrases": [
+     "join our VIP Telegram, pay to upi"
+    ],
+    "reason": "Asking for money before you can join is a common way to take it and disappear."
+   }
+  ],
+  "not_checked": [
+   "Who owns the UPI ID: we can't look that up. Check it on SEBI Check before you pay.",
+   "The wording, beyond a few common warning phrases. A scam can be written without any of them."
+  ],
+  "data_notice": "SAMPLE DATA: the SEBI register on this server is a small, made-up sample, not the real records. Results are for testing the prototype only.",
+  "disclaimer": "Asli compares claims with copies of official lists. 'Records match' is not a safety guarantee: scammers copy real registration numbers. A warning is a sign to stop and check, not proof of fraud. This is not legal or investment advice. If you have lost money, call 1930 or report at cybercrime.gov.in.",
+  "extracted_by": "rules",
+  "stored": null,
+  "save_failed": false
+ },
+ "wording: fee, urgency and a number promised for later": {
+  "verdict": "cant_confirm",
+  "verdict_label": "Warning signs in the wording",
+  "summary": "We found nothing we could check: no SEBI registration number, adviser name or share symbol.",
+  "results": [],
+  "contradictions": [],
+  "upi_signals": [],
+  "wording": [
+   {
+    "kind": "joining_fee",
+    "phrases": [
+     "Joining fee"
+    ],
+    "reason": "Asking for money before you can join is a common way to take it and disappear."
+   },
+   {
+    "kind": "urgency",
+    "phrases": [
+     "Only 3 seats left",
+     "hurry"
+    ],
+    "reason": "Pressure to act now is there to stop you from checking."
+   },
+   {
+    "kind": "number_after_joining",
+    "phrases": [
+     "SEBI number shared after joining"
+    ],
+    "reason": "A registered adviser can give you their SEBI number before you pay or join. Ask for it first."
+   }
+  ],
+  "not_checked": [
+   "The wording, beyond a few common warning phrases. A scam can be written without any of them."
+  ],
+  "data_notice": "SAMPLE DATA: the SEBI register on this server is a small, made-up sample, not the real records. Results are for testing the prototype only.",
+  "disclaimer": "Asli compares claims with copies of official lists. 'Records match' is not a safety guarantee: scammers copy real registration numbers. A warning is a sign to stop and check, not proof of fraud. This is not legal or investment advice. If you have lost money, call 1930 or report at cybercrime.gov.in.",
+  "extracted_by": "rules",
+  "stored": null,
+  "save_failed": false
+ },
+ "wording: OTP and screen sharing": {
+  "verdict": "cant_confirm",
+  "verdict_label": "Warning signs in the wording",
+  "summary": "We found nothing we could check: no SEBI registration number, adviser name or share symbol.",
+  "results": [],
+  "contradictions": [],
+  "upi_signals": [],
+  "wording": [
+   {
+    "kind": "otp_or_screen_share",
+    "phrases": [
+     "Share the OTP",
+     "AnyDesk",
+     "share your screen"
+    ],
+    "reason": "Never share an OTP or your screen: it can let someone take money from your account."
+   }
+  ],
+  "not_checked": [
+   "The wording, beyond a few common warning phrases. A scam can be written without any of them."
+  ],
+  "data_notice": "SAMPLE DATA: the SEBI register on this server is a small, made-up sample, not the real records. Results are for testing the prototype only.",
+  "disclaimer": "Asli compares claims with copies of official lists. 'Records match' is not a safety guarantee: scammers copy real registration numbers. A warning is a sign to stop and check, not proof of fraud. This is not legal or investment advice. If you have lost money, call 1930 or report at cybercrime.gov.in.",
+  "extracted_by": "rules",
+  "stored": null,
+  "save_failed": false
+ },
+ "wording: Hindi": {
+  "verdict": "cant_confirm",
+  "verdict_label": "Warning signs in the wording",
+  "summary": "We found nothing we could check: no SEBI registration number, adviser name or share symbol.",
+  "results": [],
+  "contradictions": [],
+  "upi_signals": [],
+  "wording": [
+   {
+    "kind": "return_in_time",
+    "phrases": [
+     "15 दिन में 300% मुनाफ़ा"
+    ],
+    "reason": "Nobody can fix in advance what an investment will earn in a set time."
+   },
+   {
+    "kind": "paid_group",
+    "phrases": [
+     "VIP ग्रुप"
+    ],
+    "reason": "Scam tips are often passed around in paid or VIP groups. Paying for a tip doesn't make it true."
+   },
+   {
+    "kind": "joining_fee",
+    "phrases": [
+     "जॉइनिंग फीस"
+    ],
+    "reason": "Asking for money before you can join is a common way to take it and disappear."
+   },
+   {
+    "kind": "urgency",
+    "phrases": [
+     "अभी जुड़ें"
+    ],
+    "reason": "Pressure to act now is there to stop you from checking."
+   },
+   {
+    "kind": "number_after_joining",
+    "phrases": [
+     "SEBI नंबर जुड़ने के बाद"
+    ],
+    "reason": "A registered adviser can give you their SEBI number before you pay or join. Ask for it first."
+   },
+   {
+    "kind": "otp_or_screen_share",
+    "phrases": [
+     "OTP बताएं"
+    ],
+    "reason": "Never share an OTP or your screen: it can let someone take money from your account."
+   }
+  ],
+  "not_checked": [
+   "The wording, beyond a few common warning phrases. A scam can be written without any of them."
+  ],
+  "data_notice": "SAMPLE DATA: the SEBI register on this server is a small, made-up sample, not the real records. Results are for testing the prototype only.",
+  "disclaimer": "Asli compares claims with copies of official lists. 'Records match' is not a safety guarantee: scammers copy real registration numbers. A warning is a sign to stop and check, not proof of fraud. This is not legal or investment advice. If you have lost money, call 1930 or report at cybercrime.gov.in.",
+  "extracted_by": "rules",
+  "stored": null,
+  "save_failed": false
+ },
+ "wording: Hindi promise": {
+  "verdict": "cant_confirm",
+  "verdict_label": "Warning signs in the wording",
+  "summary": "We found nothing we could check: no SEBI registration number, adviser name or share symbol.",
+  "results": [],
+  "contradictions": [],
+  "upi_signals": [],
+  "wording": [
+   {
+    "kind": "guaranteed_returns",
+    "phrases": [
+     "पक्का मुनाफ़ा"
+    ],
+    "reason": "Nobody can guarantee a return, and SEBI-registered advisers are not allowed to promise one."
+   },
+   {
+    "kind": "urgency",
+    "phrases": [
+     "सिर्फ़ 3 सीटें"
+    ],
+    "reason": "Pressure to act now is there to stop you from checking."
+   }
+  ],
+  "not_checked": [
+   "The wording, beyond a few common warning phrases. A scam can be written without any of them."
+  ],
+  "data_notice": "SAMPLE DATA: the SEBI register on this server is a small, made-up sample, not the real records. Results are for testing the prototype only.",
+  "disclaimer": "Asli compares claims with copies of official lists. 'Records match' is not a safety guarantee: scammers copy real registration numbers. A warning is a sign to stop and check, not proof of fraud. This is not legal or investment advice. If you have lost money, call 1930 or report at cybercrime.gov.in.",
+  "extracted_by": "rules",
+  "stored": null,
+  "save_failed": false
+ },
+ "wording: good advice is not a warning sign": {
+  "verdict": "cant_confirm",
+  "verdict_label": "Can't confirm",
+  "summary": "We found nothing we could check: no SEBI registration number, adviser name or share symbol.",
+  "results": [],
+  "contradictions": [],
+  "upi_signals": [],
+  "wording": [],
+  "not_checked": [
+   "The wording, beyond a few common warning phrases. A scam can be written without any of them."
+  ],
+  "data_notice": "SAMPLE DATA: the SEBI register on this server is a small, made-up sample, not the real records. Results are for testing the prototype only.",
+  "disclaimer": "Asli compares claims with copies of official lists. 'Records match' is not a safety guarantee: scammers copy real registration numbers. A warning is a sign to stop and check, not proof of fraud. This is not legal or investment advice. If you have lost money, call 1930 or report at cybercrime.gov.in.",
+  "extracted_by": "rules",
+  "stored": null,
+  "save_failed": false
+ },
+ "wording: ordinary market news is not a warning sign": {
+  "verdict": "cant_confirm",
+  "verdict_label": "Can't confirm",
+  "summary": "We found nothing we could check: no SEBI registration number, adviser name or share symbol.",
+  "results": [],
+  "contradictions": [],
+  "upi_signals": [],
+  "wording": [],
+  "not_checked": [
+   "The wording, beyond a few common warning phrases. A scam can be written without any of them."
+  ],
+  "data_notice": "SAMPLE DATA: the SEBI register on this server is a small, made-up sample, not the real records. Results are for testing the prototype only.",
+  "disclaimer": "Asli compares claims with copies of official lists. 'Records match' is not a safety guarantee: scammers copy real registration numbers. A warning is a sign to stop and check, not proof of fraud. This is not legal or investment advice. If you have lost money, call 1930 or report at cybercrime.gov.in.",
+  "extracted_by": "rules",
+  "stored": null,
+  "save_failed": false
+ },
+ "wording comes before a match: the verdict stays, the label and summary change": {
+  "verdict": "records_match",
+  "verdict_label": "Warning signs in the wording",
+  "summary": "The share is real, but that doesn't make this offer safe.",
+  "results": [
+   {
+    "claim_type": "listed_share",
+    "claimed": "INFY",
+    "in_message": [
+     "INFY"
+    ],
+    "outcome": "match",
+    "reason_code": "LISTED_ON_NSE",
+    "explanation": "INFY (Infosys Limited) is listed on NSE.",
+    "limits": "A listed share shows the share exists. It does not make this offer real or safe.",
+    "evidence": {
+     "source": "NSE list of listed equities",
+     "dataset_as_of": "2026-12-18",
+     "is_sample_data": false,
+     "record": {
+      "symbol": "INFY",
+      "company_name": "Infosys Limited",
+      "series": "EQ",
+      "isin": "INE009A01021",
+      "listing_date": "08-FEB-1995"
+     }
+    }
+   }
+  ],
+  "contradictions": [],
+  "upi_signals": [],
+  "wording": [
+   {
+    "kind": "guaranteed_returns",
+    "phrases": [
+     "Guaranteed returns"
+    ],
+    "reason": "Nobody can guarantee a return, and SEBI-registered advisers are not allowed to promise one."
+   }
+  ],
+  "not_checked": [
+   "The wording, beyond a few common warning phrases. A scam can be written without any of them."
+  ],
+  "data_notice": "SAMPLE DATA: the SEBI register on this server is a small, made-up sample, not the real records. Results are for testing the prototype only.",
+  "disclaimer": "Asli compares claims with copies of official lists. 'Records match' is not a safety guarantee: scammers copy real registration numbers. A warning is a sign to stop and check, not proof of fraud. This is not legal or investment advice. If you have lost money, call 1930 or report at cybercrime.gov.in.",
+  "extracted_by": "rules",
+  "stored": null,
+  "save_failed": false
+ },
+ "wording beside two real shares": {
+  "verdict": "records_match",
+  "verdict_label": "Warning signs in the wording",
+  "summary": "The shares are real, but that doesn't make this offer safe.",
+  "results": [
+   {
+    "claim_type": "listed_share",
+    "claimed": "INFY",
+    "in_message": [
+     "INFY"
+    ],
+    "outcome": "match",
+    "reason_code": "LISTED_ON_NSE",
+    "explanation": "INFY (Infosys Limited) is listed on NSE.",
+    "limits": "A listed share shows the share exists. It does not make this offer real or safe.",
+    "evidence": {
+     "source": "NSE list of listed equities",
+     "dataset_as_of": "2026-12-18",
+     "is_sample_data": false,
+     "record": {
+      "symbol": "INFY",
+      "company_name": "Infosys Limited",
+      "series": "EQ",
+      "isin": "INE009A01021",
+      "listing_date": "08-FEB-1995"
+     }
+    }
+   },
+   {
+    "claim_type": "listed_share",
+    "claimed": "TCS",
+    "in_message": [
+     "TCS"
+    ],
+    "outcome": "match",
+    "reason_code": "LISTED_ON_NSE",
+    "explanation": "TCS (Tata Consultancy Services Limited) is listed on NSE.",
+    "limits": "A listed share shows the share exists. It does not make this offer real or safe.",
+    "evidence": {
+     "source": "NSE list of listed equities",
+     "dataset_as_of": "2026-12-18",
+     "is_sample_data": false,
+     "record": {
+      "symbol": "TCS",
+      "company_name": "Tata Consultancy Services Limited",
+      "series": "EQ",
+      "isin": "INE467B01029",
+      "listing_date": "25-AUG-2004"
+     }
+    }
+   }
+  ],
+  "contradictions": [],
+  "upi_signals": [],
+  "wording": [
+   {
+    "kind": "guaranteed_returns",
+    "phrases": [
+     "Guaranteed returns"
+    ],
+    "reason": "Nobody can guarantee a return, and SEBI-registered advisers are not allowed to promise one."
+   }
+  ],
+  "not_checked": [
+   "The wording, beyond a few common warning phrases. A scam can be written without any of them."
+  ],
+  "data_notice": "SAMPLE DATA: the SEBI register on this server is a small, made-up sample, not the real records. Results are for testing the prototype only.",
+  "disclaimer": "Asli compares claims with copies of official lists. 'Records match' is not a safety guarantee: scammers copy real registration numbers. A warning is a sign to stop and check, not proof of fraud. This is not legal or investment advice. If you have lost money, call 1930 or report at cybercrime.gov.in.",
+  "extracted_by": "rules",
+  "stored": null,
+  "save_failed": false
+ },
+ "wording beside a real registration": {
+  "verdict": "records_match",
+  "verdict_label": "Warning signs in the wording",
+  "summary": "The registration is real, but that doesn't make this offer safe.",
+  "results": [
+   {
+    "claim_type": "sebi_registration",
+    "claimed": "INA990000101",
+    "in_message": [
+     "INA990000101",
+     "Asha Rao Advisory"
+    ],
+    "outcome": "match",
+    "reason_code": "REGISTERED_NAME_MATCHES",
+    "explanation": "INA990000101 is registered and the name matches.",
+    "limits": "A registered number only shows that someone with this number is registered. It does not show that this message really comes from them.",
+    "evidence": {
+     "source": "SEBI intermediary register",
+     "dataset_as_of": "2026-12-18",
+     "is_sample_data": false,
+     "record": {
+      "reg_no": "INA990000101",
+      "name": "SAMPLE Asha Rao Advisory",
+      "category": "Investment Adviser",
+      "status": "active",
+      "valid_until": "2029-03-31",
+      "email": "contact@sample-asharao.example",
+      "phone": "9990000101",
+      "website": "https://www.sample-asharao.com/contact"
+     }
+    }
+   }
+  ],
+  "contradictions": [],
+  "upi_signals": [],
+  "wording": [
+   {
+    "kind": "guaranteed_returns",
+    "phrases": [
+     "Guaranteed returns"
+    ],
+    "reason": "Nobody can guarantee a return, and SEBI-registered advisers are not allowed to promise one."
+   }
+  ],
+  "not_checked": [
+   "The wording, beyond a few common warning phrases. A scam can be written without any of them."
+  ],
+  "data_notice": null,
+  "disclaimer": "Asli compares claims with copies of official lists. 'Records match' is not a safety guarantee: scammers copy real registration numbers. A warning is a sign to stop and check, not proof of fraud. This is not legal or investment advice. If you have lost money, call 1930 or report at cybercrime.gov.in.",
+  "extracted_by": "rules",
+  "stored": null,
+  "save_failed": false
+ },
+ "wording beside a real share and a cancelled number": {
+  "verdict": "warning_sign",
+  "verdict_label": "Warning signs in the wording",
+  "summary": "The share is real, but that doesn't make this offer safe. 1 warning sign in the records.",
+  "results": [
+   {
+    "claim_type": "sebi_registration",
+    "claimed": "INH990000202",
+    "in_message": [
+     "INH990000202"
+    ],
+    "outcome": "warning",
+    "reason_code": "REGISTRATION_NOT_ACTIVE",
+    "explanation": "INH990000202 is listed as 'cancelled' in the register.",
+    "limits": "A registered number only shows that someone with this number is registered. It does not show that this message really comes from them.",
+    "evidence": {
+     "source": "SEBI intermediary register",
+     "dataset_as_of": "2026-12-18",
+     "is_sample_data": false,
+     "record": {
+      "reg_no": "INH990000202",
+      "name": "SAMPLE Northstar Equity Research LLP",
+      "category": "Research Analyst",
+      "status": "cancelled",
+      "valid_until": "2025-02-28",
+      "email": "",
+      "phone": "",
+      "website": ""
+     }
+    }
+   },
+   {
+    "claim_type": "listed_share",
+    "claimed": "INFY",
+    "in_message": [
+     "INFY"
+    ],
+    "outcome": "match",
+    "reason_code": "LISTED_ON_NSE",
+    "explanation": "INFY (Infosys Limited) is listed on NSE.",
+    "limits": "A listed share shows the share exists. It does not make this offer real or safe.",
+    "evidence": {
+     "source": "NSE list of listed equities",
+     "dataset_as_of": "2026-12-18",
+     "is_sample_data": false,
+     "record": {
+      "symbol": "INFY",
+      "company_name": "Infosys Limited",
+      "series": "EQ",
+      "isin": "INE009A01021",
+      "listing_date": "08-FEB-1995"
+     }
+    }
+   }
+  ],
+  "contradictions": [],
+  "upi_signals": [],
+  "wording": [
+   {
+    "kind": "guaranteed_returns",
+    "phrases": [
+     "guaranteed returns"
+    ],
+    "reason": "Nobody can guarantee a return, and SEBI-registered advisers are not allowed to promise one."
+   }
+  ],
+  "not_checked": [
+   "The wording, beyond a few common warning phrases. A scam can be written without any of them."
+  ],
+  "data_notice": null,
+  "disclaimer": "Asli compares claims with copies of official lists. 'Records match' is not a safety guarantee: scammers copy real registration numbers. A warning is a sign to stop and check, not proof of fraud. This is not legal or investment advice. If you have lost money, call 1930 or report at cybercrime.gov.in.",
+  "extracted_by": "rules",
+  "stored": null,
+  "save_failed": false
+ },
+ "wording beside one real share and one that is not: neither is called real": {
+  "verdict": "warning_sign",
+  "verdict_label": "Warning signs in the wording",
+  "summary": "1 warning sign in the records.",
+  "results": [
+   {
+    "claim_type": "listed_share",
+    "claimed": "INFY",
+    "in_message": [
+     "INFY"
+    ],
+    "outcome": "match",
+    "reason_code": "LISTED_ON_NSE",
+    "explanation": "INFY (Infosys Limited) is listed on NSE.",
+    "limits": "A listed share shows the share exists. It does not make this offer real or safe.",
+    "evidence": {
+     "source": "NSE list of listed equities",
+     "dataset_as_of": "2026-12-18",
+     "is_sample_data": false,
+     "record": {
+      "symbol": "INFY",
+      "company_name": "Infosys Limited",
+      "series": "EQ",
+      "isin": "INE009A01021",
+      "listing_date": "08-FEB-1995"
+     }
+    }
+   },
+   {
+    "claim_type": "listed_share",
+    "claimed": "NSE: ZZZZ",
+    "in_message": [
+     "ZZZZ"
+    ],
+    "outcome": "warning",
+    "reason_code": "NOT_LISTED_ON_NSE",
+    "explanation": "The message says ZZZZ trades on NSE, but it is not on NSE's main list of shares.",
+    "limits": "Small-company (SME) shares are on a separate NSE list that we don't hold, and symbols change after mergers. Check the company name on NSE's website.",
+    "evidence": {
+     "source": "NSE list of listed equities",
+     "dataset_as_of": "2026-12-18",
+     "is_sample_data": false,
+     "record": null
+    }
+   }
+  ],
+  "contradictions": [],
+  "upi_signals": [],
+  "wording": [
+   {
+    "kind": "guaranteed_returns",
+    "phrases": [
+     "Guaranteed returns"
+    ],
+    "reason": "Nobody can guarantee a return, and SEBI-registered advisers are not allowed to promise one."
+   }
+  ],
+  "not_checked": [
+   "The wording, beyond a few common warning phrases. A scam can be written without any of them."
+  ],
+  "data_notice": "SAMPLE DATA: the SEBI register on this server is a small, made-up sample, not the real records. Results are for testing the prototype only.",
+  "disclaimer": "Asli compares claims with copies of official lists. 'Records match' is not a safety guarantee: scammers copy real registration numbers. A warning is a sign to stop and check, not proof of fraud. This is not legal or investment advice. If you have lost money, call 1930 or report at cybercrime.gov.in.",
+  "extracted_by": "rules",
+  "stored": null,
+  "save_failed": false
+ },
+ "symbols with no prefix, beside a cue": {
+  "verdict": "records_match",
+  "verdict_label": "Records match",
+  "summary": "2 records match.",
+  "results": [
+   {
+    "claim_type": "listed_share",
+    "claimed": "INFY",
+    "in_message": [
+     "INFY"
+    ],
+    "outcome": "match",
+    "reason_code": "LISTED_ON_NSE",
+    "explanation": "INFY (Infosys Limited) is listed on NSE.",
+    "limits": "A listed share shows the share exists. It does not make this offer real or safe.",
+    "evidence": {
+     "source": "NSE list of listed equities",
+     "dataset_as_of": "2026-12-18",
+     "is_sample_data": false,
+     "record": {
+      "symbol": "INFY",
+      "company_name": "Infosys Limited",
+      "series": "EQ",
+      "isin": "INE009A01021",
+      "listing_date": "08-FEB-1995"
+     }
+    }
+   },
+   {
+    "claim_type": "listed_share",
+    "claimed": "TCS",
+    "in_message": [
+     "TCS"
+    ],
+    "outcome": "match",
+    "reason_code": "LISTED_ON_NSE",
+    "explanation": "TCS (Tata Consultancy Services Limited) is listed on NSE.",
+    "limits": "A listed share shows the share exists. It does not make this offer real or safe.",
+    "evidence": {
+     "source": "NSE list of listed equities",
+     "dataset_as_of": "2026-12-18",
+     "is_sample_data": false,
+     "record": {
+      "symbol": "TCS",
+      "company_name": "Tata Consultancy Services Limited",
+      "series": "EQ",
+      "isin": "INE467B01029",
+      "listing_date": "25-AUG-2004"
+     }
+    }
+   }
+  ],
+  "contradictions": [],
+  "upi_signals": [],
+  "wording": [],
+  "not_checked": [
+   "The wording, beyond a few common warning phrases. A scam can be written without any of them."
+  ],
+  "data_notice": "SAMPLE DATA: the SEBI register on this server is a small, made-up sample, not the real records. Results are for testing the prototype only.",
+  "disclaimer": "Asli compares claims with copies of official lists. 'Records match' is not a safety guarantee: scammers copy real registration numbers. A warning is a sign to stop and check, not proof of fraud. This is not legal or investment advice. If you have lost money, call 1930 or report at cybercrime.gov.in.",
+  "extracted_by": "rules",
+  "stored": null,
+  "save_failed": false
+ },
+ "symbols with no prefix: cue on the next line, and an ampersand": {
+  "verdict": "records_match",
+  "verdict_label": "Records match",
+  "summary": "2 records match.",
+  "results": [
+   {
+    "claim_type": "listed_share",
+    "claimed": "M&M",
+    "in_message": [
+     "M&M"
+    ],
+    "outcome": "match",
+    "reason_code": "LISTED_ON_NSE",
+    "explanation": "M&M (Mahindra & Mahindra Limited) is listed on NSE.",
+    "limits": "A listed share shows the share exists. It does not make this offer real or safe.",
+    "evidence": {
+     "source": "NSE list of listed equities",
+     "dataset_as_of": "2026-12-18",
+     "is_sample_data": false,
+     "record": {
+      "symbol": "M&M",
+      "company_name": "Mahindra & Mahindra Limited",
+      "series": "EQ",
+      "isin": "INE101A01026",
+      "listing_date": "03-JAN-1996"
+     }
+    }
+   },
+   {
+    "claim_type": "listed_share",
+    "claimed": "TCS",
+    "in_message": [
+     "TCS"
+    ],
+    "outcome": "match",
+    "reason_code": "LISTED_ON_NSE",
+    "explanation": "TCS (Tata Consultancy Services Limited) is listed on NSE.",
+    "limits": "A listed share shows the share exists. It does not make this offer real or safe.",
+    "evidence": {
+     "source": "NSE list of listed equities",
+     "dataset_as_of": "2026-12-18",
+     "is_sample_data": false,
+     "record": {
+      "symbol": "TCS",
+      "company_name": "Tata Consultancy Services Limited",
+      "series": "EQ",
+      "isin": "INE467B01029",
+      "listing_date": "25-AUG-2004"
+     }
+    }
+   }
+  ],
+  "contradictions": [],
+  "upi_signals": [],
+  "wording": [],
+  "not_checked": [
+   "The wording, beyond a few common warning phrases. A scam can be written without any of them."
+  ],
+  "data_notice": "SAMPLE DATA: the SEBI register on this server is a small, made-up sample, not the real records. Results are for testing the prototype only.",
+  "disclaimer": "Asli compares claims with copies of official lists. 'Records match' is not a safety guarantee: scammers copy real registration numbers. A warning is a sign to stop and check, not proof of fraud. This is not legal or investment advice. If you have lost money, call 1930 or report at cybercrime.gov.in.",
+  "extracted_by": "rules",
+  "stored": null,
+  "save_failed": false
+ },
+ "symbols with no prefix: Hindi cue": {
+  "verdict": "records_match",
+  "verdict_label": "Records match",
+  "summary": "1 record matches.",
+  "results": [
+   {
+    "claim_type": "listed_share",
+    "claimed": "INFY",
+    "in_message": [
+     "INFY"
+    ],
+    "outcome": "match",
+    "reason_code": "LISTED_ON_NSE",
+    "explanation": "INFY (Infosys Limited) is listed on NSE.",
+    "limits": "A listed share shows the share exists. It does not make this offer real or safe.",
+    "evidence": {
+     "source": "NSE list of listed equities",
+     "dataset_as_of": "2026-12-18",
+     "is_sample_data": false,
+     "record": {
+      "symbol": "INFY",
+      "company_name": "Infosys Limited",
+      "series": "EQ",
+      "isin": "INE009A01021",
+      "listing_date": "08-FEB-1995"
+     }
+    }
+   }
+  ],
+  "contradictions": [],
+  "upi_signals": [],
+  "wording": [],
+  "not_checked": [
+   "The wording, beyond a few common warning phrases. A scam can be written without any of them."
+  ],
+  "data_notice": "SAMPLE DATA: the SEBI register on this server is a small, made-up sample, not the real records. Results are for testing the prototype only.",
+  "disclaimer": "Asli compares claims with copies of official lists. 'Records match' is not a safety guarantee: scammers copy real registration numbers. A warning is a sign to stop and check, not proof of fraud. This is not legal or investment advice. If you have lost money, call 1930 or report at cybercrime.gov.in.",
+  "extracted_by": "rules",
+  "stored": null,
+  "save_failed": false
+ },
+ "no cue in the sentence, no share": {
+  "verdict": "cant_confirm",
+  "verdict_label": "Can't confirm",
+  "summary": "We found nothing we could check: no SEBI registration number, adviser name or share symbol.",
+  "results": [],
+  "contradictions": [],
+  "upi_signals": [],
+  "wording": [],
+  "not_checked": [
+   "The wording, beyond a few common warning phrases. A scam can be written without any of them."
+  ],
+  "data_notice": "SAMPLE DATA: the SEBI register on this server is a small, made-up sample, not the real records. Results are for testing the prototype only.",
+  "disclaimer": "Asli compares claims with copies of official lists. 'Records match' is not a safety guarantee: scammers copy real registration numbers. A warning is a sign to stop and check, not proof of fraud. This is not legal or investment advice. If you have lost money, call 1930 or report at cybercrime.gov.in.",
+  "extracted_by": "rules",
+  "stored": null,
+  "save_failed": false
+ },
+ "BUY, SEBI, UPI, OTP and KYC are never symbols": {
+  "verdict": "cant_confirm",
+  "verdict_label": "Can't confirm",
+  "summary": "We found nothing we could check: no SEBI registration number, adviser name or share symbol.",
+  "results": [],
+  "contradictions": [],
+  "upi_signals": [],
+  "wording": [],
+  "not_checked": [
+   "The wording, beyond a few common warning phrases. A scam can be written without any of them."
+  ],
+  "data_notice": "SAMPLE DATA: the SEBI register on this server is a small, made-up sample, not the real records. Results are for testing the prototype only.",
+  "disclaimer": "Asli compares claims with copies of official lists. 'Records match' is not a safety guarantee: scammers copy real registration numbers. A warning is a sign to stop and check, not proof of fraud. This is not legal or investment advice. If you have lost money, call 1930 or report at cybercrime.gov.in.",
+  "extracted_by": "rules",
+  "stored": null,
+  "save_failed": false
+ },
+ "capitals that NSE doesn't list are not reported": {
+  "verdict": "cant_confirm",
+  "verdict_label": "Can't confirm",
+  "summary": "We found nothing we could check: no SEBI registration number, adviser name or share symbol.",
+  "results": [],
+  "contradictions": [],
+  "upi_signals": [],
+  "wording": [],
+  "not_checked": [
+   "The wording, beyond a few common warning phrases. A scam can be written without any of them."
+  ],
+  "data_notice": "SAMPLE DATA: the SEBI register on this server is a small, made-up sample, not the real records. Results are for testing the prototype only.",
+  "disclaimer": "Asli compares claims with copies of official lists. 'Records match' is not a safety guarantee: scammers copy real registration numbers. A warning is a sign to stop and check, not proof of fraud. This is not legal or investment advice. If you have lost money, call 1930 or report at cybercrime.gov.in.",
+  "extracted_by": "rules",
+  "stored": null,
+  "save_failed": false
+ },
+ "a symbol inside a UPI ID or link is not a share": {
+  "verdict": "cant_confirm",
+  "verdict_label": "Can't confirm",
+  "summary": "We found nothing we could check: no SEBI registration number, adviser name or share symbol.",
+  "results": [],
+  "contradictions": [],
+  "upi_signals": [
+   {
+    "upi_id": "tcs@okaxis",
+    "handle": "tcs",
+    "psp": "okaxis",
+    "signal": "unverified_payee",
+    "note": "Money would go to 'tcs' on '@okaxis', which may not be the adviser named. SEBI has asked registered firms to collect money through UPI IDs with '@valid' before the bank's name."
+   }
+  ],
+  "wording": [],
+  "not_checked": [
+   "Who owns the UPI ID: we can't look that up. Check it on SEBI Check before you pay.",
+   "Website or app links: we don't open them or check where they lead.",
+   "The wording, beyond a few common warning phrases. A scam can be written without any of them."
+  ],
+  "data_notice": "SAMPLE DATA: the SEBI register on this server is a small, made-up sample, not the real records. Results are for testing the prototype only.",
+  "disclaimer": "Asli compares claims with copies of official lists. 'Records match' is not a safety guarantee: scammers copy real registration numbers. A warning is a sign to stop and check, not proof of fraud. This is not legal or investment advice. If you have lost money, call 1930 or report at cybercrime.gov.in.",
+  "extracted_by": "rules",
+  "stored": null,
+  "save_failed": false
+ },
+ "a symbol named twice is one share": {
+  "verdict": "records_match",
+  "verdict_label": "Records match",
+  "summary": "1 record matches.",
+  "results": [
+   {
+    "claim_type": "listed_share",
+    "claimed": "INFY",
+    "in_message": [
+     "INFY"
+    ],
+    "outcome": "match",
+    "reason_code": "LISTED_ON_NSE",
+    "explanation": "INFY (Infosys Limited) is listed on NSE.",
+    "limits": "A listed share shows the share exists. It does not make this offer real or safe.",
+    "evidence": {
+     "source": "NSE list of listed equities",
+     "dataset_as_of": "2026-12-18",
+     "is_sample_data": false,
+     "record": {
+      "symbol": "INFY",
+      "company_name": "Infosys Limited",
+      "series": "EQ",
+      "isin": "INE009A01021",
+      "listing_date": "08-FEB-1995"
+     }
+    }
+   }
+  ],
+  "contradictions": [],
+  "upi_signals": [],
+  "wording": [],
+  "not_checked": [
+   "The wording, beyond a few common warning phrases. A scam can be written without any of them."
+  ],
+  "data_notice": "SAMPLE DATA: the SEBI register on this server is a small, made-up sample, not the real records. Results are for testing the prototype only.",
+  "disclaimer": "Asli compares claims with copies of official lists. 'Records match' is not a safety guarantee: scammers copy real registration numbers. A warning is a sign to stop and check, not proof of fraud. This is not legal or investment advice. If you have lost money, call 1930 or report at cybercrime.gov.in.",
+  "extracted_by": "rules",
+  "stored": null,
+  "save_failed": false
+ },
+ "no prefix, sample list: never a match": {
+  "verdict": "cant_confirm",
+  "verdict_label": "Can't confirm",
+  "summary": "1 claim we can't confirm.",
+  "results": [
+   {
+    "claim_type": "listed_share",
+    "claimed": "INFY",
+    "in_message": [
+     "INFY"
+    ],
+    "outcome": "cant_confirm",
+    "reason_code": "SAMPLE_DATA_ONLY",
+    "explanation": "INFY matched a row in the simulated NSE sample list, not the official list.",
+    "limits": "A listed share shows the share exists. It does not make this offer real or safe.",
+    "evidence": {
+     "source": "NSE list of listed equities",
+     "dataset_as_of": "2026-12-18",
+     "is_sample_data": true,
+     "record": {
+      "symbol": "INFY",
+      "company_name": "Infosys Limited",
+      "series": "EQ",
+      "isin": "INE009A01021",
+      "listing_date": "08-FEB-1995"
+     }
+    }
+   }
+  ],
+  "contradictions": [],
+  "upi_signals": [],
+  "wording": [],
+  "not_checked": [
+   "The wording, beyond a few common warning phrases. A scam can be written without any of them."
+  ],
+  "data_notice": "SAMPLE DATA: the SEBI register and NSE share list on this server are small, made-up samples, not the real records. Results are for testing the prototype only.",
+  "disclaimer": "Asli compares claims with copies of official lists. 'Records match' is not a safety guarantee: scammers copy real registration numbers. A warning is a sign to stop and check, not proof of fraud. This is not legal or investment advice. If you have lost money, call 1930 or report at cybercrime.gov.in.",
+  "extracted_by": "rules",
+  "stored": null,
+  "save_failed": false
+ },
+ "no prefix, no list: nothing is claimed about it": {
+  "verdict": "cant_confirm",
+  "verdict_label": "Can't confirm",
+  "summary": "We found nothing we could check: no SEBI registration number, adviser name or share symbol.",
+  "results": [],
+  "contradictions": [],
+  "upi_signals": [],
+  "wording": [],
+  "not_checked": [
+   "The wording, beyond a few common warning phrases. A scam can be written without any of them."
+  ],
+  "data_notice": null,
   "disclaimer": "Asli compares claims with copies of official lists. 'Records match' is not a safety guarantee: scammers copy real registration numbers. A warning is a sign to stop and check, not proof of fraud. This is not legal or investment advice. If you have lost money, call 1930 or report at cybercrime.gov.in.",
   "extracted_by": "rules",
   "stored": null,

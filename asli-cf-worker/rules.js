@@ -10,6 +10,8 @@
  * asli-backend/tests/engine/golden.json and fails if they differ.
  */
 
+import { findWording } from "./wording.js";
+
 export const MAX_TEXT_CHARS = 4000;
 export const MAX_DATA_AGE_DAYS = 14;
 
@@ -20,6 +22,7 @@ const LIMIT_SEBI =
 const LIMIT_SHARE = "A listed share shows the share exists. It does not make this offer real or safe.";
 const LIMIT_CONTACT = "Advisers can have more than one number; this is a warning sign, not proof.";
 const LIMIT_NAME = "Without a registration number we cannot tie a name to one register entry.";
+const WORDING_LABEL = "Warning signs in the wording"; // shown instead of the label below when there are any
 const VERDICT_LABEL = { records_match: "Records match", warning_sign: "Warning sign", cant_confirm: "Can't confirm" };
 const CONTACT_KIND = { phone: "phone number", email: "email address", website: "website" };
 /** An empty status is normal: SEBI's public pages list only registered firms and show no status. */
@@ -76,6 +79,18 @@ const SHARE_EXCH = /\b(NSE|BSE)\s*[:\-]\s*([A-Z][A-Z0-9&\-]{1,19})\b/g;
 const BSE_CODE = /\bBSE(?:\s(?:scrip\s)?code)?\s{0,3}[:\-]?\s{0,3}(5\d{5})\b/gi;
 const SHARE_TAG = /(?:^|\s)[#$]([A-Z][A-Z0-9]{2,19})\b/g;
 const SHARE_WORD = /\b(?:symbol|stock|share|scrip)\s*[:\-]\s*([A-Z][A-Z0-9&\-]{1,19})\b/gi;
+/**
+ * A symbol with nothing in front of it ("Buy INFY and TCS now") counts only in capitals, in a sentence with one of
+ * these words, and when it is on NSE's list: decide() drops the rest.
+ */
+const SHARE_CUE = /\b(?:buy|buying|sell|selling|hold|accumulate|stocks?|shares?|scrips?|symbols?|targets?|tgt|cmp|stop\s?loss|intraday|invest|investing)\b(?!\s+(?:your|this|with|it)\b)|खरीद|बेच|शेयर|स्टॉक|टारगेट|लक्ष्य/i;
+const SENTENCE_END = /[!?।]|\.(?=\s|$)|\n\s*\n/;
+const BARE_SYMBOL = /(?<![\w&@.\-\/#$])[A-Z0-9]+(?:[&\-][A-Z0-9]+)*(?![\w&@\-\/]|\.\w)/g;
+const NEVER_SYMBOLS = new Set("BUY SELL SEBI UPI OTP KYC NSE BSE MCX SIP IPO VIP".split(" "));
+/** On NSE's list, but also words people shout. They count only when the sentence isn't all in capitals. */
+const WORD_SYMBOLS = new Set(
+  "ACCURACY ACE ADVANCE ALLTIME AMBER APEX BANG BETA BI CLEAN CREST CROWN CUB CUPID DEEP DOLLAR ELEVATE EMPOWER ETERNAL FACT FLAIR FOCUS FUSION GATEWAY GERMAN GLOBAL GLOBE GOODLUCK HITECH IDEA KNACK LANDMARK LOVABLE MARATHON MARINE OIL PAKKA PAR POWERICA PREMIER PRESTIGE PRIORITY RACE RAIN RAINBOW RELIABLE RETAIL ROUTE SAB SAFARI SMT SPECTRUM STAR SUNSHINE SUPREME TAKE TI TOTAL VITAL WEALTH WHEELS".split(" "),
+);
 const PHONE = /(?<!\d)(?:\+?91[\s\-]?)?[6-9]\d{4}[\s\-]?\d{5}(?!\d)/g;
 // Each pattern below may only start where a word starts (the lookbehind), so text such as "a.a.a.a..."
 // is read once, not once per letter: a free Worker has about 10 ms per request.
@@ -100,6 +115,18 @@ function linkDomain(host) {
     if (TLDS.has(tld) && labels.slice(0, i).every((x) => x.length && x.length <= 63)) return domainOf([...labels.slice(0, i), tld].join("."));
   }
   return null;
+}
+
+function bareSymbols(text) {
+  const out = new Set();
+  for (const sentence of text.split(SENTENCE_END)) {
+    if (!SHARE_CUE.test(sentence)) continue;
+    const shouting = !/[a-z]/.test(sentence);
+    for (const [s] of sentence.matchAll(BARE_SYMBOL)) {
+      if (s.length >= 2 && s.length <= 20 && !/^\d+$/.test(s) && !NEVER_SYMBOLS.has(s) && !(shouting && WORD_SYMBOLS.has(s))) out.add(s);
+    }
+  }
+  return [...out].slice(0, 200);
 }
 
 export function extractClaims(raw) {
@@ -128,6 +155,8 @@ export function extractClaims(raw) {
     emails,
     domains: unique(all(HOST, text, (m) => linkDomain(m[1])).filter((d) => !emailDomains.has(d))),
     upi_ids: unique(all(UPI, text, (m) => m[0].replace(/^[.\-]+/, "").toLowerCase())),
+    maybe_symbols: bareSymbols(text).filter((s) => !shares.has(s)),
+    wording: findWording(text),
   };
 }
 
@@ -179,6 +208,15 @@ export function describeList(list, url, today) {
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 const join = (words) => (words.length > 1 ? `${words.slice(0, -1).join(", ")} and ${words.at(-1)}` : words[0]);
 const evidence = (source, list, record = null) => ({ source, dataset_as_of: list.as_of, is_sample_data: list.is_sample, record });
+
+/** What a match is worth beside warning signs in the wording. Says "real" only when every share, or number, matched. */
+function realBut(results) {
+  for (const [kind, one, more] of [["listed_share", "The share is", "The shares are"], ["sebi_registration", "The registration is", "The registrations are"]]) {
+    const found = results.filter((r) => r.claim_type === kind);
+    if (found.length && found.every((r) => r.outcome === "match")) return `${found.length === 1 ? one : more} real, but that doesn't make this offer safe.`;
+  }
+  return null;
+}
 
 export function decide(claims, { sebi, nse }, today) {
   /** in_message: what the message says, value by value, so the page can mark it. Never stored. */
@@ -301,18 +339,22 @@ export function decide(claims, { sebi, nse }, today) {
     return match(type, sym, "LISTED_ON_NSE", `${sym} (${row[0]}) is listed on NSE.`, LIMIT_SHARE, ev);
   };
 
+  // Words in capitals beside "buy" or "target" are shares only when NSE lists them.
+  const bare = claims.maybe_symbols.filter((s) => nse?.bySymbol.has(s)).slice(0, 5 - claims.shares.length).map((symbol) => ({ symbol, exchange: null }));
   const results = [
     ...claims.sebi_reg_nos.flatMap((reg) => [checkSebi(reg, claims.adviser_names), checkContacts(reg)].filter(Boolean)),
     ...(claims.sebi_reg_nos.length ? [] : claims.adviser_names.map(checkNameOnly)),
-    ...claims.shares.map(checkShare),
+    ...[...claims.shares, ...bare].map(checkShare),
   ];
 
   const tally = (outcome) => results.filter((r) => r.outcome === outcome).length;
   const [warnings, matches, unsure] = [tally("warning"), tally("match"), tally("cant_confirm")];
   const verdict = warnings ? "warning_sign" : results.length && matches === results.length ? "records_match" : "cant_confirm";
+  // With warning signs in the wording, the answer never leads with "Records match", nor counts matches in its summary.
+  const worded = claims.wording.length > 0, real = worded && realBut(results);
   const parts = [
-    warnings && plural(warnings, "warning sign", "warning signs"),
-    matches && plural(matches, "record matches", "records match"),
+    warnings && plural(warnings, "warning sign", "warning signs") + (worded ? " in the records" : ""),
+    !worded && matches && plural(matches, "record matches", "records match"),
     unsure && plural(unsure, "claim we can't confirm", "claims we can't confirm"),
   ].filter(Boolean);
 
@@ -357,16 +399,17 @@ export function decide(claims, { sebi, nse }, today) {
 
   return {
     verdict,
-    verdict_label: VERDICT_LABEL[verdict],
-    summary: parts.length ? `${parts.join(", ")}.` : "We found nothing we could check: no SEBI registration number, adviser name or share symbol.",
+    verdict_label: worded ? WORDING_LABEL : VERDICT_LABEL[verdict],
+    summary: real || parts.length ? [real, parts.length && `${parts.join(", ")}.`].filter(Boolean).join(" ") : "We found nothing we could check: no SEBI registration number, adviser name or share symbol.",
     results,
     contradictions,
     upi_signals,
+    wording: claims.wording,
     not_checked: [
       alone.length && `The ${join(alone)}: we had nothing in the register to compare ${alone.length === 1 ? "it" : "them"} with.`,
       claims.upi_ids.length && "Who owns the UPI ID: we can't look that up. Check it on SEBI Check before you pay.",
       claims.domains.length && "Website or app links: we don't open them or check where they lead.",
-      "The wording: we don't judge promises such as guaranteed returns.",
+      "The wording, beyond a few common warning phrases. A scam can be written without any of them.",
     ].filter(Boolean),
     data_notice: notices.join(" ") || null,
     disclaimer: DISCLAIMER,

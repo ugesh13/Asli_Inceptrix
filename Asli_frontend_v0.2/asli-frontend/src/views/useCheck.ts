@@ -115,7 +115,7 @@ export function useCheck() {
       // An example is never saved, even when the box is ticked: it isn't the person's own check.
       const res = message !== null ? await api.checkText(message, consent && !example, ctl.signal) : await api.checkImage(file!, consent, setUpload, ctl.signal);
       draw(() => { setDone({ res, message, example, at: new Date().toISOString() }); setKept(false); setGate(false); setRunning(null); setUpload(null); });
-      sceneBus.set({ state: "result", outcomes: res.results.map((r) => r.outcome) });
+      sceneBus.set({ state: "result", outcomes: [...res.results.map((r) => r.outcome), ...(res.wording?.length ? ["warning" as const] : [])] });
       const result = el("result"); // not there when the person has gone to another page meanwhile
       if (result) scrollToEl(result, motionAllowed());
       el("verdict-heading")?.focus({ preventScroll: true });

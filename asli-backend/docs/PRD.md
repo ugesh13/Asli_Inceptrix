@@ -16,12 +16,13 @@ interviews). Beneficiary: a relative asked to "check this". Possible customer la
 - Check: SEBI intermediary register (number, name, status, contact details); NSE listed equities (symbol).
 - Output: verdict + per-claim outcome, reason code, explanation, limits, evidence (source, as-of date, record), not-checked list, disclaimer.
 - UPI IDs get a note, outside the verdict: whether the ID has the `@valid` form SEBI asks for, and to check the payee in SEBI Check.
+- Wording: common scam phrases (English and Hindi) are pointed out with a reason, outside the verdict.
 - Privacy: nothing stored by default; opt-in storage with access/deletion token and 30-day expiry.
 - Website in English and Hindi. In a Hindi message, numbers, phones, links and symbols are found; names in Hindi letters are not.
 
 ## Out of scope (v1)
 
-Looking up who owns a UPI ID, domain/app checks, scam-wording matcher, Kannada and other languages, voice, WhatsApp bot,
+Looking up who owns a UPI ID, domain/app checks, Kannada and other languages, voice, WhatsApp bot,
 family alert, partner API, accounts. **Never:** a percentage safety score, reading the phone or bank
 account, taking payments.
 

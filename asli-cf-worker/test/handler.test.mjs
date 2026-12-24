@@ -145,6 +145,25 @@ test("save, read, delete: only with the token, and without contact details", asy
   assert.equal((await at(stored.access_token, "DELETE")).status, 404);
 });
 
+test("wording is answered but never stored", async () => {
+  const body = await (await post({ text: "Guaranteed 300% returns in 15 days, join our VIP Telegram", store_with_consent: true })).json();
+  assert.deepEqual(body.wording.map((w) => w.kind), ["guaranteed_returns", "return_in_time", "paid_group"]);
+  assert.equal(body.verdict, "cant_confirm");
+  const row = JSON.stringify(db.prepare("SELECT * FROM stored_checks").all());
+  assert.ok(!/300%|guaranteed|telegram/i.test(row));
+});
+
+test("\"Guaranteed returns, buy INFY\" never leads with a match, saved or not", async () => {
+  const save = async (text) => {
+    const body = await (await post({ text, store_with_consent: true })).json();
+    const got = await (await call(`/v1/checks/${body.stored.check_id}`, { headers: { "x-access-token": body.stored.access_token } })).json();
+    return [body.verdict, body.verdict_label, body.summary, got.stored.verdict, got.stored.wording_warning];
+  };
+  assert.deepEqual(await save("Guaranteed returns, buy INFY"),
+    ["records_match", "Warning signs in the wording", "The share is real, but that doesn't make this offer safe.", "records_match", true]);
+  assert.deepEqual(await save("buy INFY"), ["records_match", "Records match", "1 record matches.", "records_match", false]);
+});
+
 test("expired checks can't be read and the daily job deletes them", async () => {
   const { stored } = await (await post({ text: TIP, store_with_consent: true })).json();
   await post({ text: TIP, store_with_consent: true });

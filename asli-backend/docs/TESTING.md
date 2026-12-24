@@ -2,10 +2,10 @@
 
 | What | How | Tests |
 | --- | --- | --- |
-| This backend | `pytest -q` | 143 |
-| The Cloudflare Worker | `node --test "test/*.test.mjs"` in `asli-cf-worker/` | 60 |
-| The website, small parts | `npm run test:unit` in `Asli_frontend_v0.2/asli-frontend/` | 13 |
-| The website in a browser | `npm run test:e2e` there | 81 |
+| This backend | `pytest -q` | 175 |
+| The Cloudflare Worker | `node --test "test/*.test.mjs"` in `asli-cf-worker/` | 86 |
+| The website, small parts | `npm run test:unit` in `Asli_frontend_v0.2/asli-frontend/` | 16 |
+| The website in a browser | `npm run test:e2e` there | 86 |
 
 No test needs the internet or an API key. `npm test` builds the website and runs all of its checks.
 
@@ -13,17 +13,17 @@ No test needs the internet or an API key. `npm test` builds the website and runs
 
 | File | Covers |
 | --- | --- |
-| `tests/test_extract.py` (22) | Registration numbers (spaces, case, hyphens), ways to write a share, phones, emails, UPI IDs and links, names, hidden and full-width characters, Hindi digits, limits on the number of items, slow patterns |
+| `tests/test_extract.py` (29) | Registration numbers (spaces, case, hyphens), ways to write a share, phones, emails, UPI IDs and links, names, hidden and full-width characters, Hindi digits, limits on the number of items, slow patterns |
 | `tests/test_verdict.py` (17) | Every rule against a real SQLite database: match, copied number, cancelled, sample, missing, old data, sample refused in production, contact details, name only, BSE, nothing to check, loading that goes wrong |
-| `tests/test_engine_cases.py` (41) | The 39 shared messages in `tests/engine/`: the expected result, and the exact answer word for word. The Worker runs the same ones |
-| `tests/test_api.py` (42) | The main flow; oversized text, body and chunked body; unknown fields; bad JSON; SQL injection; prompt injection; XSS stays JSON; 429; admin limits, keys and paths; headers; CORS; error shapes; image problems; saving, opening, deleting, wrong codes, expiry; a result that can't be saved is still shown |
+| `tests/test_engine_cases.py` (65) | The 61 shared messages in `tests/engine/`: the expected result, and the exact answer word for word. The Worker runs the same ones |
+| `tests/test_api.py` (43) | The main flow; oversized text, body and chunked body; unknown fields; bad JSON; SQL injection; prompt injection; XSS stays JSON; 429; admin limits, keys and paths; headers; CORS; error shapes; image problems; saving, opening, deleting, wrong codes, expiry; a result that can't be saved is still shown |
 | `tests/test_vision.py` (13) | The screenshot reader with made-up model answers: good, cut off, refused, busy, no key, forged results |
 | `tests/test_web.py` (8) | Serving the website: pages, the 404 page, only real files are cached, the same security policy as on Cloudflare, deploy settings stay private |
 
 ## The Worker
 
-`test/rules.test.mjs` (44) runs the shared messages, and checks that a match only ever comes from real, fresh data, that
-the same details are found as in `tests/test_extract.py`, and that slow patterns stay fast. `test/handler.test.mjs` (16)
+`test/rules.test.mjs` (68) runs the shared messages, and checks that a match only ever comes from real, fresh data, that
+the same details are found as in `tests/test_extract.py`, and that slow patterns stay fast. `test/handler.test.mjs` (18)
 covers the API: shapes, errors, limits, saving, headers, caching, and what the log must not contain.
 
 ## The website

@@ -43,7 +43,7 @@ for (const e of EXAMPLES) { compare(e.label.en, e.label.hi, `EXAMPLES ${e.id}.la
 const golden = JSON.parse(readFileSync(new URL("../../../asli-backend/tests/engine/golden.json", import.meta.url), "utf8"));
 const sentences = new Set();
 for (const r of Object.values(golden)) {
-  for (const s of [r.summary, r.data_notice, r.disclaimer, ...(r.contradictions ?? []), ...r.not_checked, ...(r.upi_signals ?? []).map((u) => u.note)]) sentences.add(s);
+  for (const s of [r.summary, r.data_notice, r.disclaimer, ...(r.contradictions ?? []), ...r.not_checked, ...(r.upi_signals ?? []).map((u) => u.note), ...r.wording.map((w) => w.reason)]) sentences.add(s);
   for (const c of r.results) { sentences.add(c.explanation); sentences.add(c.limits); if (c.evidence) sentences.add(c.evidence.source); }
 }
 sentences.delete(null);

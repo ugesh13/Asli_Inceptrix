@@ -39,13 +39,21 @@ export interface UpiSignal {
   note: string;
 }
 
+/** Common scam phrases of one kind. Shown beside the result; never part of the verdict. The phrases are never stored. */
+export interface WordingFlag {
+  kind: string;                   // e.g. guaranteed_returns (see docs/API.md)
+  phrases: string[];              // UNTRUSTED: words from the message
+  reason: string;
+}
+
 export interface CheckResponse {
   verdict: Verdict;
-  verdict_label: "Records match" | "Warning sign" | "Can't confirm";
+  verdict_label: "Warning signs in the wording" | "Records match" | "Warning sign" | "Can't confirm";
   summary: string;
   results: ClaimResult[];
   contradictions?: string[];
   upi_signals?: UpiSignal[];
+  wording?: WordingFlag[];
   not_checked: string[];
   data_notice: string | null;     // shown prominently whenever present
   disclaimer: string;
@@ -90,7 +98,7 @@ export interface StoredCheck {
   check_id: string;
   created_at: string;
   expires_at: string;
-  stored: { verdict: Verdict; results: { claim_type: ClaimType; claimed: string; outcome: Outcome; reason_code: string }[]; extracted_by: string };
+  stored: { verdict: Verdict; results: { claim_type: ClaimType; claimed: string; outcome: Outcome; reason_code: string }[]; extracted_by: string; wording_warning?: boolean /* missing in checks saved before 24 Dec 2026 */ };
 }
 
 // Endpoints (base URL from VITE_API_BASE; by default the same address as the page)

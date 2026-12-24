@@ -27,7 +27,7 @@ export function Home({ c, sources, failed, online, scrub }: { c: Check; sources:
       </section>
       <Checker c={c} online={online} imagesOff={sources?.image_reading === false} />
       {/* Always on the page: screen readers only announce a change in a region they already know. */}
-      <p className="sr-only" role="status">{c.running ? (c.slow ? S.slowLine : S.submitBusy) : c.done ? inLang(c.done.res.summary, lang) : ""}</p>
+      <p className="sr-only" role="status">{c.running ? (c.slow ? S.slowLine : S.submitBusy) : c.done ? `${c.done.res.wording?.length ? `${S.wordingHead}. ` : ""}${inLang(c.done.res.summary, lang)}` : ""}</p>
       <Result c={c} />
       <HowItWorks c={c} scrub={scrub} />
       <Ledger />

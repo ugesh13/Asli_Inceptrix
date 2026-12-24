@@ -28,7 +28,7 @@ python3 -m venv .venv && source .venv/bin/activate      # Windows: .venv\Scripts
 pip install -r requirements-dev.txt
 cp .env.example .env
 uvicorn app.main:app --reload --no-server-header         # API docs: http://127.0.0.1:8000/docs
-pytest -q                                                 # 143 tests
+pytest -q                                                 # 175 tests
 ```
 
 If the website has been built (`npm run build` in `Asli_frontend_v0.2/asli-frontend`), this server also shows

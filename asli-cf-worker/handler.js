@@ -113,6 +113,7 @@ async function storeCheck(db, resp) {
       reason_code,
     })),
     extracted_by: resp.extracted_by,
+    wording_warning: resp.wording.length > 0, // only whether there was any: the phrases are the sender's words
   };
   await db
     .prepare("INSERT INTO stored_checks (id, token_hash, created_at, expires_at, result_json) VALUES (?,?,?,?,?)")

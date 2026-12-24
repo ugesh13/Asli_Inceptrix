@@ -16,7 +16,7 @@ from pathlib import Path
 
 import pytest
 
-from app import records
+from app import records, storage
 from app.config import Settings
 from app.db import SCHEMA
 from app.extract import extract_claims
@@ -38,7 +38,7 @@ def _csv(path: Path, header: list[str], rows: list[list[str]]) -> str:
     return str(path)
 
 
-def run_case(case: dict, tmp: Path) -> dict:
+def answer(case: dict, tmp: Path):
     data = SPEC["datasets"]
     conn = sqlite3.connect(":memory:", isolation_level=None)
     conn.row_factory = sqlite3.Row
@@ -52,7 +52,11 @@ def run_case(case: dict, tmp: Path) -> dict:
         records.load_nse_csv(conn, _csv(tmp / "nse.csv", list(NSE_COLS.values()), rows), nse["as_of"], nse["is_sample"])
     today = date.fromisoformat(case.get("today", SPEC["today"]))
     ctx = Ctx(conn, Settings(env="test", max_data_age_days=14), today=today)
-    return decide(ctx, extract_claims(case["text"], 4000)).model_dump()
+    return conn, decide(ctx, extract_claims(case["text"], 4000))
+
+
+def run_case(case: dict, tmp: Path) -> dict:
+    return answer(case, tmp)[1].model_dump()
 
 
 @pytest.mark.parametrize("case", SPEC["cases"], ids=lambda c: c["name"])
@@ -67,6 +71,13 @@ def test_expected_answer(case, tmp_path):
         assert [u["signal"] for u in out["upi_signals"]] == want["upi"]
     if "not_checked" in want:
         assert len(out["not_checked"]) == want["not_checked"]
+    assert (out["verdict_label"] == "Warning signs in the wording") == bool(out["wording"])
+    if out["wording"]:
+        assert "match" not in out["summary"]
+    for key, field in (("label", "verdict_label"), ("summary", "summary")):
+        assert out[field] == want.get(key, out[field])
+    if "wording" in want:
+        assert {w["kind"]: w["phrases"] for w in out["wording"]} == want["wording"]
     if "in_message" in want:  # what the result page marks in the message, claim by claim
         assert [r["in_message"] for r in out["results"]] == want["in_message"]
     for i, fields in want.get("on_record", {}).items():  # ...and what the register says instead
@@ -91,3 +102,17 @@ def test_golden_output(tmp_path):
     if os.environ.get("ASLI_UPDATE_GOLDEN"):
         GOLDEN.write_text(json.dumps(got, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
     assert got == json.loads(GOLDEN.read_text(encoding="utf-8"))
+
+
+@pytest.mark.parametrize("text, label, summary, worded", [
+    ("Guaranteed returns, buy INFY", "Warning signs in the wording",
+     "The share is real, but that doesn't make this offer safe.", True),
+    ("buy INFY", "Records match", "1 record matches.", False),
+])
+def test_wording_leads_and_a_saved_check_remembers_it(text, label, summary, worded, tmp_path):
+    conn, out = answer({"text": text, "sebi": "sample", "nse": "real"}, tmp_path)
+    assert (out.verdict, out.verdict_label, out.summary) == ("records_match", label, summary)
+    saved = storage.store_check(conn, out, 30)
+    kept = storage.get_check(conn, saved["check_id"], saved["access_token"])["stored"]
+    assert (kept["verdict"], kept["wording_warning"]) == ("records_match", worded)
+    assert "guaranteed" not in str(kept).lower()

@@ -31,12 +31,24 @@ const EXACT: Record<string, string> = {
   "Small-company (SME) shares are on a separate NSE list that we don't hold, and symbols change after mergers. Check the company name on NSE's website.":
     "छोटी कंपनियों (SME) के शेयर NSE की एक अलग सूची में होते हैं जो हमारे पास नहीं है, और विलय के बाद सिंबल बदल जाते हैं। NSE की वेबसाइट पर कंपनी का नाम देखें।",
   // summary, contradictions, not checked
+  "The share is real, but that doesn't make this offer safe.": "शेयर असली है, लेकिन इससे यह ऑफ़र सुरक्षित नहीं हो जाता।",
+  "The shares are real, but that doesn't make this offer safe.": "शेयर असली हैं, लेकिन इससे यह ऑफ़र सुरक्षित नहीं हो जाता।",
+  "The registration is real, but that doesn't make this offer safe.": "पंजीकरण असली है, लेकिन इससे यह ऑफ़र सुरक्षित नहीं हो जाता।",
+  "The registrations are real, but that doesn't make this offer safe.": "पंजीकरण असली हैं, लेकिन इससे यह ऑफ़र सुरक्षित नहीं हो जाता।",
   "We found nothing we could check: no SEBI registration number, adviser name or share symbol.":
     "हमें जांचने लायक कुछ नहीं मिला: न SEBI पंजीकरण संख्या, न सलाहकार का नाम, न शेयर का सिंबल।",
   "The message gives more than one SEBI registration number.": "संदेश में एक से ज़्यादा SEBI पंजीकरण संख्याएं हैं।",
   "Who owns the UPI ID: we can't look that up. Check it on SEBI Check before you pay.": "UPI ID किसकी है: हम यह नहीं देख सकते। पैसे भेजने से पहले इसे SEBI Check पर जांचें।",
   "Website or app links: we don't open them or check where they lead.": "वेबसाइट या ऐप के लिंक: हम इन्हें न खोलते हैं, न यह देखते हैं कि ये कहां ले जाते हैं।",
-  "The wording: we don't judge promises such as guaranteed returns.": "संदेश की भाषा: हम पक्के मुनाफ़े जैसे वादों का आकलन नहीं करते।",
+  "The wording, beyond a few common warning phrases. A scam can be written without any of them.": "संदेश की भाषा, कुछ आम चेतावनी वाले वाक्यांशों को छोड़कर। ठगी वाला संदेश इनके बिना भी लिखा जा सकता है।",
+  // warning signs in the wording
+  "Nobody can guarantee a return, and SEBI-registered advisers are not allowed to promise one.": "मुनाफ़े की गारंटी कोई नहीं दे सकता, और SEBI-पंजीकृत सलाहकारों को ऐसा वादा करने की अनुमति नहीं है।",
+  "Nobody can fix in advance what an investment will earn in a set time.": "तय समय में निवेश पर कितनी कमाई होगी, यह पहले से कोई तय नहीं कर सकता।",
+  "Scam tips are often passed around in paid or VIP groups. Paying for a tip doesn't make it true.": "ठगी वाली टिप अक्सर पेड या VIP ग्रुप में फैलाई जाती हैं। पैसे देने से टिप सच नहीं हो जाती।",
+  "Asking for money before you can join is a common way to take it and disappear.": "जुड़ने से पहले पैसे मांगना, पैसे लेकर गायब हो जाने का एक आम तरीका है।",
+  "Pressure to act now is there to stop you from checking.": "तुरंत करने का दबाव आपको जांचने से रोकने के लिए होता है।",
+  "A registered adviser can give you their SEBI number before you pay or join. Ask for it first.": "पंजीकृत सलाहकार पैसे लेने या जोड़ने से पहले अपना SEBI नंबर दे सकता है। पहले नंबर मांगें।",
+  "Never share an OTP or your screen: it can let someone take money from your account.": "OTP या अपनी स्क्रीन कभी साझा न करें: इससे कोई आपके खाते से पैसे निकाल सकता है।",
   "Asli compares claims with copies of official lists. 'Records match' is not a safety guarantee: scammers copy real registration numbers. A warning is a sign to stop and check, not proof of fraud. This is not legal or investment advice. If you have lost money, call 1930 or report at cybercrime.gov.in.":
     "Asli दावों को आधिकारिक सूचियों की प्रतियों से मिलाता है। 'रिकॉर्ड मेल खाते हैं' सुरक्षा की गारंटी नहीं है: ठग असली पंजीकरण संख्याओं की नकल करते हैं। चेतावनी का मतलब है रुकना और जांचना, यह धोखाधड़ी का सबूत नहीं है। यह कानूनी या निवेश सलाह नहीं है। अगर आपके पैसे जा चुके हैं, तो 1930 पर कॉल करें या cybercrime.gov.in पर शिकायत करें।",
   // names of lists
@@ -123,9 +135,10 @@ const RULES: [RegExp, (...m: string[]) => string][] = [
 /** "1 warning sign, 2 records match, 1 claim we can't confirm." */
 function counts(s: string): string | null {
   const parts = s.replace(/\.$/, "").split(", ").map((p) => {
-    const m = /^(\d+) (warning signs?|record matches|records match|claims? we can't confirm)$/.exec(p);
+    const m = /^(\d+) (warning signs? in the records|warning signs?|record matches|records match|claims? we can't confirm)$/.exec(p);
     if (!m) return null;
     const one = m[1] === "1";
+    if (m[2].endsWith("in the records")) return `रिकॉर्ड में ${m[1]} चेतावनी संकेत`;
     if (m[2].startsWith("warning")) return `${m[1]} चेतावनी संकेत`;
     if (m[2].startsWith("record")) return one ? "1 रिकॉर्ड मेल खाता है" : `${m[1]} रिकॉर्ड मेल खाते हैं`;
     return one ? "1 दावे की पुष्टि नहीं हो सकी" : `${m[1]} दावों की पुष्टि नहीं हो सकी`;
@@ -137,7 +150,8 @@ function counts(s: string): string | null {
 export function toHindi(text: string): string | null {
   if (Object.hasOwn(EXACT, text)) return EXACT[text];
   // The note about our lists can hold up to three notes in one string.
-  const notes = text.split(/ (?=OUT OF DATE: )/);
+  // A summary can say that the share is real and then count the rest.
+  const notes = text.split(/ (?=OUT OF DATE: )|(?<=make this offer safe\.) /);
   if (notes.length > 1) {
     const all = notes.map(toHindi);
     return all.includes(null) ? null : all.join(" ");

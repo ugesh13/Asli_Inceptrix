@@ -36,7 +36,9 @@ Response (shortened, with the sample lists):
                  "record": {"reg_no": "INH990000201", "name": "SAMPLE Kiran Mehta Research", "phone": "9990000201"}}}],
  "contradictions": ["INH990000201 is in the register, but the phone in this message is not the one listed there."],
  "upi_signals": [],
- "not_checked": ["The wording: we don't judge promises such as guaranteed returns."],
+ "wording": [{"kind": "guaranteed_returns", "phrases": ["Guaranteed 40% returns"],
+              "reason": "Nobody can guarantee a return, and SEBI-registered advisers are not allowed to promise one."}],
+ "not_checked": ["The wording, beyond a few common warning phrases. A scam can be written without any of them."],
  "data_notice": "SAMPLE DATA: the SEBI register and NSE share list on this server are small, made-up samples, ...",
  "disclaimer": "Asli compares claims with copies of official lists. ...",
  "extracted_by": "rules", "stored": null, "save_failed": false}
@@ -53,6 +55,7 @@ Response (shortened, with the sample lists):
 | `results[].evidence` | The list, its date, whether it is a sample, and the record. `null` when no list was used |
 | `contradictions` | The findings to show first, as sentences |
 | `upi_signals` | `{upi_id, handle, psp, signal, note}` for each UPI ID. `signal` is `valid_suffix` or `unverified_payee`. Not part of the verdict |
+| `wording` | Common scam phrases, one entry per kind: `{kind, phrases, reason}`. Not part of the verdict, and the phrases are never saved. When there are any, `verdict_label` is `Warning signs in the wording` and `summary` counts no matches: a page must lead with that, never with "Records match". Kinds: `guaranteed_returns`, `return_in_time`, `paid_group`, `joining_fee`, `urgency`, `number_after_joining`, `otp_or_screen_share` |
 | `not_checked` | What was in the message but wasn't checked |
 | `data_notice` | Set when a list is a sample or out of date. Always show it |
 | `extracted_by` | `rules` for text, `vision_model` for a screenshot |
@@ -65,7 +68,7 @@ untrusted messages.
 ## GET /v1/checks/{id}
 
 `{"check_id", "created_at", "expires_at", "stored": {"verdict", "results": [{"claim_type", "claimed",
-"outcome", "reason_code"}], "extracted_by"}}`. The message is not in it, and contact details are replaced by
+"outcome", "reason_code"}], "extracted_by", "wording_warning"}}`. `wording_warning` is only true or false. The message is not in it, and contact details are replaced by
 `[contact details]`. A wrong token and an unknown ID get the same 404.
 
 ## GET /v1/sources

@@ -47,7 +47,7 @@ The page CSP is written in three places that must stay the same: `app/middleware
 
 Windows 11, Python 3.14.7, Node 24.
 
-- `pytest -q`: 143 passed. `node --test` in the Worker: 60 passed.
+- `pytest -q`: 175 passed. `node --test` in the Worker: 86 passed.
 - `bandit -q -r app scripts`: no issues. One line is marked `# nosec B310` after review: the `urlopen` in
   `scripts/fetch_nse.py` uses a fixed `https://` address, a 50 MB cap and a timeout.
 - `npm audit` for the website: 0 vulnerabilities.

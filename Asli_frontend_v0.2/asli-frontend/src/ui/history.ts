@@ -1,7 +1,7 @@
 import type { Verdict } from "../api/types";
 
 /** A saved check that this browser remembers, because the person asked it to. */
-export interface SavedEntry { check_id: string; access_token: string; verdict: Verdict; created_at: string; expires_at: string }
+export interface SavedEntry { check_id: string; access_token: string; verdict: Verdict; /** there were warning signs in the wording */ worded?: boolean; created_at: string; expires_at: string }
 
 const KEY = "asli_saved_history";
 const MAX = 20;

@@ -1,10 +1,23 @@
 import type { Outcome, Verdict } from "../api/types";
-import type { Lang } from "../i18n";
+import type { Lang, Strings } from "../i18n";
 
 export type Tone = "match" | "warning" | "unknown";
 export const TONE: Record<Outcome | Verdict, Tone> = {
   match: "match", records_match: "match", warning: "warning", warning_sign: "warning", cant_confirm: "unknown",
 };
+
+/** The headline of a result. Warning signs in the wording come before anything the records say. */
+export const headline = (verdict: Verdict, worded: boolean, S: Strings) => (worded ? S.wordingHead : S.verdictLabel[verdict]);
+export const headTone = (verdict: Verdict, worded: boolean): Tone => (worded ? "warning" : TONE[verdict]);
+
+/** The engine's own sentence (realBut in rules.js), for a saved check: only its results are kept, not its summary. */
+export function realBut(results: { claim_type: string; outcome: Outcome }[]): string | null {
+  for (const [kind, one, more] of [["listed_share", "The share is", "The shares are"], ["sebi_registration", "The registration is", "The registrations are"]]) {
+    const found = results.filter((r) => r.claim_type === kind);
+    if (found.length && found.every((r) => r.outcome === "match")) return `${found.length === 1 ? one : more} real, but that doesn't make this offer safe.`;
+  }
+  return null;
+}
 
 /** Three made-up tips, one for each result. The names and numbers in the first two are rows of our sample list. */
 export const EXAMPLES: { id: Tone; text: string; label: Record<Lang, string>; expected: Record<Lang, string> }[] = [

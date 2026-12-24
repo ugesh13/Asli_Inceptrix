@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import type { CheckResponse, UpiSignal } from "../api/types";
+import type { CheckResponse, UpiSignal, WordingFlag } from "../api/types";
 import { inLang } from "../api/hindi";
 import { LINKS } from "../config";
 import { useText } from "../env";
@@ -12,7 +12,7 @@ import { Ext } from "../ui/Links";
 import { Notice } from "../ui/Notice";
 import { ClaimRow } from "./ClaimRow";
 import { SavedCard } from "./SavedCard";
-import { TONE, fmtDate } from "./labels";
+import { TONE, fmtDate, headTone, headline } from "./labels";
 import { markUp, shorten } from "./marks";
 import { shareText } from "./share";
 import type { Check } from "./useCheck";
@@ -41,16 +41,34 @@ function Reading({ message, res, hot, setHot }: { message: string; res: CheckRes
       <p className="reading-text">
         {(whole ? pieces : start).map((p, i) => {
           if (p.claim === undefined) return <span key={i}>{p.text}</span>;
-          const n = p.claim, tone = p.outcome ? TONE[p.outcome] : "note";
+          const n = p.claim, claim = typeof n === "number" ? n : null, word = claim === null && n !== "upi";
+          const tone = word ? "warning" : p.outcome ? TONE[p.outcome] : "note";
           return (
-            <button key={i} type="button" className={`mark tone-${tone} ${n === hot ? "is-hot" : ""}`} onClick={() => open(n === "upi" ? "upi" : `claim-${n}`)}
-              onPointerEnter={() => n !== "upi" && setHot(n)} onPointerLeave={() => setHot(null)} onFocus={() => n !== "upi" && setHot(n)} onBlur={() => setHot(null)}>
-              <Icon name={tone === "note" ? "rupee" : tone} size={18} /><span className="sr-only">{p.outcome ? S.outcomeWord[p.outcome] : S.upiTitle}: </span>{p.text}
+            <button key={i} type="button" className={`mark tone-${tone} ${n === hot ? "is-hot" : ""}`} onClick={() => open(claim === null ? String(n) : `claim-${n}`)}
+              onPointerEnter={() => setHot(claim)} onPointerLeave={() => setHot(null)} onFocus={() => setHot(claim)} onBlur={() => setHot(null)}>
+              <Icon name={tone === "note" ? "rupee" : tone} size={18} /><span className="sr-only">{word ? S.wordingMark : p.outcome ? S.outcomeWord[p.outcome] : S.upiTitle}: </span>{p.text}
             </button>
           );
         })}
       </p>
       {start !== pieces && <button type="button" className="btn btn-text" aria-expanded={whole} onClick={() => setWhole(!whole)}>{whole ? S.readLess : S.readMore}</button>}
+    </section>
+  );
+}
+
+/** Common scam phrases in the message. They lead the page, but never change what the records say. */
+function Wording({ flags }: { flags: WordingFlag[] }) {
+  const { lang, S } = useText();
+  return (
+    <section className="sheet wording" aria-labelledby="wording-title">
+      <h3 id="wording-title"><Icon name="warning" size={26} />{S.wordingTitle(flags.length)}</h3>
+      <p>{S.wordingNote}</p>
+      <ol>{flags.map((f, i) => (
+        <li key={f.kind} id={`word-${i}`}>
+          <h4 tabIndex={-1}>{f.phrases.map((p) => <q key={p}>{p}</q>)}</h4>
+          <p>{inLang(f.reason, lang)}</p>
+        </li>
+      ))}</ol>
     </section>
   );
 }
@@ -108,18 +126,18 @@ export function Result({ c }: { c: Check }) {
 
   if (!c.done) return null;
   const { res, message, example, at } = c.done;
-  const tone = TONE[res.verdict], say = (s: string) => inLang(s, lang), upi = res.upi_signals ?? [];
+  const say = (s: string) => inLang(s, lang), upi = res.upi_signals ?? [], wording = res.wording ?? [], worded = wording.length > 0, tone = headTone(res.verdict, worded);
   return (
-    <section id="result" className={`result wrap tone-${tone}`} aria-labelledby="verdict-heading">
+    <section id="result" className={`result wrap tone-${tone} ${worded ? "worded" : ""}`} aria-labelledby="verdict-heading">
       <div className="verdict" key={at}>
         <div className="result-seal" data-stage="result" aria-hidden="true"><i className="seal-css"><Icon name={tone} size={56} /></i></div>
         <div className="verdict-text">
           <p className="print-only"><span>{S.shareHead(fmtDate(at, lang))}</span><span>{location.host}</span></p>
           {example && <p className="example-tag">{S.exampleTag}</p>}
-          <h2 id="verdict-heading" tabIndex={-1}>{S.verdictLabel[res.verdict]}</h2>
+          <h2 id="verdict-heading" tabIndex={-1}>{headline(res.verdict, worded, S)}</h2>
           <p className="verdict-summary">{say(res.summary)}</p>
           {res.contradictions?.map((x) => <p key={x} className="finding">{say(x)}</p>)}
-          {res.results.some((r) => r.outcome === "match") && <p className="safety-line">{S.safetyLine}</p>}
+          {!worded && res.results.some((r) => r.outcome === "match") && <p className="safety-line">{S.safetyLine}</p>}
         </div>
         {res.data_notice && <Notice tone="amber" title={S.dataTitle}>{say(res.data_notice)}</Notice>}
       </div>
@@ -137,6 +155,7 @@ export function Result({ c }: { c: Check }) {
 
       <div className="result-main">
         {message !== null && <Reading key={at} message={message} res={res} hot={hot} setHot={setHot} />}
+        {wording.length > 0 && <Wording flags={wording} />}
         {res.results.length > 0 ? (
           <section className="sheet claims" aria-labelledby="claims-title">
             <h3 id="claims-title">{S.claimsTitle}</h3>

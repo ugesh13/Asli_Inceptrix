@@ -47,6 +47,22 @@
 .mark:is(:hover, .is-hot) { background: color-mix(in srgb, var(--m) 38%, transparent); }
 .reading .btn-text { margin: var(--s3) 0 -8px -12px; }
 
+/* ---------- Warning signs in the wording ---------- */
+.wording { background: var(--warning-tint); }
+.wording h3 { display: flex; align-items: center; gap: 10px; color: var(--warning); }
+.wording h3 .icon { flex: none; }
+.wording > p { margin-top: var(--s2); }
+.wording ol { margin-top: var(--s4); }
+.wording li { padding-block: var(--s4); border-top: 1px solid color-mix(in srgb, var(--warning) 28%, transparent); scroll-margin-top: 104px; }
+.wording li:last-child { padding-bottom: 0; }
+.wording h4 { display: flex; flex-wrap: wrap; gap: 0 var(--s4); font-size: 1.125rem; font-weight: 700; overflow-wrap: anywhere; }
+.wording q { min-width: 0; }
+.wording li p { margin-top: var(--s1); }
+
+/* Beside a warning in the wording, nothing on the page wears the colour of a match. */
+.worded .tone-match { --c: var(--text); --tint: var(--info-tint); }
+.worded .mark.tone-match { --m: var(--uv-aqua); }
+
 /* ---------- Every claim ---------- */
 .sheet > h3 { font-size: 1.625rem; font-weight: 800; }
 .claims { padding-bottom: var(--s3); }

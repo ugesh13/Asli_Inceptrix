@@ -64,9 +64,17 @@ days old, by India's date. "Real" means not a sample.
 All together: one warning makes a **Warning sign**. **Records match** needs at least one claim, and every claim
 must match. Everything else is **Can't confirm**.
 
+**Shares without a mark.** `NSE: INFY`, `#INFY` and `stock: INFY` are always read as shares. A word in capitals with
+nothing in front of it counts only in a sentence with a cue such as buy, sell, stock or target, and only when NSE lists
+it. So a made-up symbol with no mark is not reported.
+
+**Wording.** `app/wording.py` and `wording.js` find common scam phrases by fixed patterns. They are listed beside the
+result with a reason and never change `verdict`. They do change what is read first: `verdict_label`, the summary, the page,
+the copied text, the picture and a saved check then lead with "Warning signs in the wording", without the colour of a match. Good advice such as "never share your OTP" is left alone.
+
 ## Two engines, one answer
 
-`tests/engine/cases.json` holds 39 messages, with the lists and the date to check them against. Both engines must
+`tests/engine/cases.json` holds 61 messages, with the lists and the date to check them against. Both engines must
 reach the expected result for each, and both must produce the exact answer stored in `tests/engine/golden.json`,
 word for word. After a wanted change:
 
@@ -102,3 +110,4 @@ routes/), `scripts/`, `data/sample/`, `tests/` (with `tests/engine/`), `docs/`.
 - 2026-12-24: The age of a list and the end of a registration are judged by India's date.
 - 2026-12-24: A result is shown even if saving it fails.
 - 2026-12-24: Cloudflare's own request logs are switched off, because they keep each visitor's IP address.
+- 2026-12-24: Scam wording is pointed out, but stays outside the verdict: a phrase is not a record.

@@ -217,6 +217,16 @@ def test_image_flow_with_stubbed_reader(client, monkeypatch):
 
 # --- consent storage, access, deletion ----------------------------------------
 
+def test_wording_is_answered_but_never_stored(client):
+    text = "Guaranteed 300% returns in 15 days, join our VIP Telegram"
+    r = client.post("/v1/check", json={"text": text, "store_with_consent": True}).json()
+    assert [w["kind"] for w in r["wording"]] == ["guaranteed_returns", "return_in_time", "paid_group"]
+    assert r["verdict"] == "cant_confirm"
+    got = client.get(f"/v1/checks/{r['stored']['check_id']}", headers={"X-Access-Token": r["stored"]["access_token"]})
+    assert got.status_code == 200 and "300%" not in got.text and "guaranteed" not in got.text.lower()
+    assert got.json()["stored"]["wording_warning"] is True
+
+
 def test_store_access_delete_cycle(client):
     r = client.post("/v1/check", json={"text": TIP, "store_with_consent": True}).json()
     cid, tok = r["stored"]["check_id"], r["stored"]["access_token"]

@@ -64,7 +64,8 @@ def test_upi_and_email_boundaries():
     assert c.upi_ids == ["rahul.k77@okbank"] and c.emails == ["help@firm-one.com"]
 
 
-@pytest.mark.parametrize("piece", ["a.", "a-", "a@", "a@a.", "9", "IN", "a", "name: A ", "x.com "])
+@pytest.mark.parametrize("piece", ["a.", "a-", "a@", "a@a.", "9", "IN", "a", "name: A ", "x.com ",
+                                   "join ", "guaranteed ", "5% ", "share ", "SEBI no ", "after joining ", "BUY INFY "])
 def test_no_text_can_keep_the_server_busy(piece):
     """'a.' repeated 2,000 times used to take a quarter of a second."""
     text = (piece * 4000)[:4000]

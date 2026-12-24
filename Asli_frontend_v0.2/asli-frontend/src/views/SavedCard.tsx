@@ -19,7 +19,7 @@ export function SavedCard({ info, done, c }: { info: StoredInfo; done: Done; c: 
   const [problem, setProblem] = useState<string | null>(null);
 
   const remember = () => {
-    if (!addHistory({ check_id: info.check_id, access_token: info.access_token, verdict: done.res.verdict, created_at: done.at, expires_at: info.expires_at })) { setProblem(S.rememberFailed); return; }
+    if (!addHistory({ check_id: info.check_id, access_token: info.access_token, verdict: done.res.verdict, worded: !!done.res.wording?.length, created_at: done.at, expires_at: info.expires_at })) { setProblem(S.rememberFailed); return; }
     setRemembered(true); setProblem(null); c.keep();
   };
   const download = () => {

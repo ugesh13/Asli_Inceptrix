@@ -47,7 +47,7 @@ test("Back returns to the exact spot, and the message and result survive a visit
   await expect(page.locator("#privacy-title")).toBeFocused();
   await expect(page).toHaveTitle("Privacy | Asli");
   await page.goBack();
-  await expect(verdict(page)).toHaveText("Warning sign");
+  await expect(verdict(page)).toHaveText("Warning signs in the wording");
   await expect(page.locator("textarea")).toHaveValue(TIP);
   await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(before - 3);
   expect(await page.evaluate(() => scrollY)).toBeLessThan(before + 3);
@@ -110,7 +110,7 @@ test("Hindi: chosen once, kept, and complete on every page and in a result", asy
   await expect(page.locator("html")).toHaveAttribute("lang", "hi");
   await page.locator("textarea").fill(TIP);
   await page.locator("form.dock button[type=submit]").click();
-  await expect(verdict(page)).toHaveText("चेतावनी का संकेत");
+  await expect(verdict(page)).toHaveText("संदेश की भाषा में चेतावनी के संकेत");
   expect(await englishLeft(page)).toEqual([]);
   // The server's own English words are one tap away.
   const claim = page.locator(".claim").first();

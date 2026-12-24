@@ -13,7 +13,7 @@ Early prototype, not refined. Not legal or investment advice. "Records match" is
 
 | Part | Status |
 | --- | --- |
-| NSE's list of shares | **Real**: NSE's own file, 2,658 shares, dated 18 December 2026. After 14 days it no longer counts (see "Keep the NSE list fresh") |
+| NSE's list of shares | **Real**: NSE's own file, 2,663 shares, dated 24 December 2026. After 14 days it no longer counts (see "Keep the NSE list fresh") |
 | SEBI's register | **A sample of 6 made-up rows.** SEBI shows it page by page and offers no single file. A sample row never gives "Records match", and the site says that it is a sample |
 | Reading screenshots | Built and tested with made-up answers, never with the real API. Off by default, and not available on the public site |
 | Accuracy | Not measured. There is no labelled set of real scam messages yet |
@@ -69,11 +69,11 @@ On the public site, or on your own computer once NSE's list is loaded:
 
 ```powershell
 cd asli-backend
-.\.venv\Scripts\python.exe -m pytest -q      # 143 tests
+.\.venv\Scripts\python.exe -m pytest -q      # 175 tests
 cd ..\asli-cf-worker
 node --test "test/*.test.mjs"                 # 60 tests
 cd ..\Asli_frontend_v0.2\asli-frontend
-npm test                                      # build, texts, 13 unit tests, 81 browser tests
+npm test                                      # build, texts, 16 unit tests, 86 browser tests
 ```
 
 The browser tests need Google Chrome and the backend's `.venv`. What they cover: [TESTING.md](asli-backend/docs/TESTING.md).

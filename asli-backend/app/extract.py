@@ -10,6 +10,7 @@ import re
 
 from app.normalize import clean_text, domain_of
 from app.schemas import Claims
+from app.wording import find_wording
 
 A = re.ASCII
 REG_NO = re.compile(r"\b(IN[A-Z])[\s\-]?(\d{9})\b", A | re.I)
@@ -18,6 +19,16 @@ SHARE_EXCH = re.compile(r"\b(NSE|BSE)\s*[:\-]\s*([A-Z][A-Z0-9&\-]{1,19})\b", A)
 BSE_CODE = re.compile(r"\bBSE(?:\s(?:scrip\s)?code)?\s{0,3}[:\-]?\s{0,3}(5\d{5})\b", A | re.I)
 SHARE_TAG = re.compile(r"(?:^|\s)[#$]([A-Z][A-Z0-9]{2,19})\b", A)
 SHARE_WORD = re.compile(r"\b(?:symbol|stock|share|scrip)\s*[:\-]\s*([A-Z][A-Z0-9&\-]{1,19})\b", A | re.I)
+# A symbol with nothing in front of it ("Buy INFY and TCS now") counts only in capitals, in a sentence with one of
+# these words, and when it is on NSE's list: verdict.decide() drops the rest.
+SHARE_CUE = re.compile(r"\b(?:buy|buying|sell|selling|hold|accumulate|stocks?|shares?|scrips?|symbols?|targets?|tgt|cmp|stop\s?loss|intraday|invest|investing)\b(?!\s+(?:your|this|with|it)\b)|खरीद|बेच|शेयर|स्टॉक|टारगेट|लक्ष्य", A | re.I)
+SENTENCE_END = re.compile(r"[!?।]|\.(?=\s|$)|\n\s*\n", A)
+BARE_SYMBOL = re.compile(r"(?<![\w&@.\-/#$])[A-Z0-9]+(?:[&\-][A-Z0-9]+)*(?![\w&@\-/]|\.\w)", A)
+NEVER_SYMBOLS = frozenset("BUY SELL SEBI UPI OTP KYC NSE BSE MCX SIP IPO VIP".split())
+# On NSE's list, but also words people shout. They count only when the sentence isn't all in capitals.
+WORD_SYMBOLS = frozenset(("ACCURACY ACE ADVANCE ALLTIME AMBER APEX BANG BETA BI CLEAN CREST CROWN CUB CUPID DEEP DOLLAR ELEVATE EMPOWER ETERNAL FACT FLAIR FOCUS FUSION "
+                          "GATEWAY GERMAN GLOBAL GLOBE GOODLUCK HITECH IDEA KNACK LANDMARK LOVABLE MARATHON MARINE OIL PAKKA PAR POWERICA "
+                          "PREMIER PRESTIGE PRIORITY RACE RAIN RAINBOW RELIABLE RETAIL ROUTE SAB SAFARI SMT SPECTRUM STAR SUNSHINE SUPREME TAKE TI TOTAL VITAL WEALTH WHEELS").split())
 PHONE = re.compile(r"(?<!\d)(?:\+?91[\s\-]?)?[6-9]\d{4}[\s\-]?\d{5}(?!\d)", A)
 # Each pattern below may only start where a word starts (the lookbehind), so text such as "a.a.a.a..."
 # is read once, not once per letter. test_extract.py times this.
@@ -39,6 +50,19 @@ def _link_domain(host: str) -> str | None:
         if tld in TLDS and all(0 < len(x) <= 63 for x in labels[:i]):
             return domain_of(".".join([*labels[:i], tld]))
     return None
+
+
+def _bare_symbols(text: str) -> list[str]:
+    out: dict[str, None] = {}
+    for sentence in SENTENCE_END.split(text):
+        if not SHARE_CUE.search(sentence):
+            continue
+        shouting = not re.search(r"[a-z]", sentence)
+        for m in BARE_SYMBOL.finditer(sentence):
+            s = m.group(0)
+            if 2 <= len(s) <= 20 and not s.isdigit() and s not in NEVER_SYMBOLS and not (shouting and s in WORD_SYMBOLS):
+                out[s] = None
+    return list(out)[:200]
 
 
 def _dedupe(items, cap=5):
@@ -70,4 +94,5 @@ def extract_claims(raw: str, max_chars: int) -> Claims:
     names = _dedupe((n for n in found if len(n) >= 3 and not REG_NO.search(n)), cap=3)
     return Claims(sebi_reg_nos=regs, adviser_names=names, shares=uniq[:5],
                   phones=_dedupe(re.sub(r"[\s\-]", "", m.group(0)) for m in PHONE.finditer(text)),
-                  emails=emails, domains=domains, upi_ids=upis)
+                  emails=emails, domains=domains, upi_ids=upis,
+                  maybe_symbols=[s for s in _bare_symbols(text) if s not in seen], wording=find_wording(text))

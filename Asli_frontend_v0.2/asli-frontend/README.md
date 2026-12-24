@@ -34,8 +34,8 @@ npm test             # build, texts, unit tests, browser tests
 | Command | What it checks |
 | --- | --- |
 | `npm run check:i18n` | Every text, and every sentence the rules can say, exists in English and Hindi |
-| `npm run test:unit` | 13 tests of small functions |
-| `npm run test:e2e` | 81 browser tests of the built site: `check` (16), `saved` (6), `site` (17), `layout` (34), `a11y` (8) |
+| `npm run test:unit` | 16 tests of small functions |
+| `npm run test:e2e` | 86 browser tests of the built site: `check` (21), `saved` (6), `site` (17), `layout` (34), `a11y` (8) |
 
 The browser tests need Google Chrome (`CHROME_PATH` if it isn't in the usual place) and the backend's `.venv`. They start
 their own backend on port 8010 with a throwaway database, so yours is left alone. To run them against a site that is

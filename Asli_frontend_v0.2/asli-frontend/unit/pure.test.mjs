@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { asRead, markUp, shorten } from "../src/views/marks.ts";
-import { fmtDate, fmtPhone, EXAMPLES } from "../src/views/labels.ts";
+import { fmtDate, fmtPhone, headTone, realBut, EXAMPLES } from "../src/views/labels.ts";
 import { listsUsed, shareText } from "../src/views/share.ts";
 import { inLang, toHindi } from "../src/api/hindi.ts";
 
@@ -29,6 +29,31 @@ test("a value is found again with spaces, hyphens and other capitals, but not in
 test("marks never overlap, and a warning wins over a match for the same words", () => {
   const res = { results: [claim({ outcome: "match", in_message: ["Asha Rao"] }), claim({ outcome: "warning", in_message: ["Asha Rao"] }), claim({ in_message: ["Rao"] })] };
   assert.deepEqual(marked(markUp("Name: Asha Rao", res)), [["Asha Rao", 1]]);
+});
+
+test("warning phrases are marked too, each kind at least once, without hiding what was looked up", () => {
+  const c = cases.find((c) => c.name.startsWith("wording: promise")), pieces = markUp(c.text, golden[c.name]);
+  assert.equal(joined(pieces), c.text);
+  assert.deepEqual(marked(pieces), [["Guaranteed 300% returns", "word-0"], ["in 15 days", "word-1"], ["join our", "word-3"], ["VIP Telegram", "word-2"], ["pay to upi", "word-3"], ["scamtips@okaxis", "upi"]]);
+  for (const c of cases) golden[c.name].wording.forEach((w, i) => assert.ok(marked(markUp(c.text, golden[c.name])).some(([, id]) => id === `word-${i}`), `${c.name}: ${w.kind}`));
+});
+
+test("shared text gives the reasons for wording, never the sender's words", () => {
+  const out = shareText(golden[cases.find((c) => c.name.startsWith("wording: promise")).name], "en", "https://example.test", "2026-12-24");
+  assert.ok(out.includes("Warning signs in the wording (4):") && out.includes("Nobody can guarantee a return"));
+  assert.ok(!/300%|VIP Telegram, pay|okaxis/.test(out));
+});
+
+test("with a wording warning, no text we hand over leads with a match", () => {
+  const c = cases.find((c) => c.name.startsWith("wording comes before a match"));
+  const en = shareText(golden[c.name], "en", "https://example.test", "2026-12-24"), hi = shareText(golden[c.name], "hi", "https://example.test", "2026-12-24");
+  assert.ok(en.split("\n\n")[1] === "Warning signs in the wording. The share is real, but that doesn't make this offer safe.", en);
+  assert.ok(hi.split("\n\n")[1] === "संदेश की भाषा में चेतावनी के संकेत। शेयर असली है, लेकिन इससे यह ऑफ़र सुरक्षित नहीं हो जाता।", hi);
+  for (const c of cases) {
+    const res = golden[c.name], worded = res.wording.length > 0;
+    assert.equal(headTone(res.verdict, worded) === "match", !worded && res.verdict === "records_match", c.name);
+    if (worded) assert.equal(res.summary.startsWith(realBut(res.results) ?? ""), true, c.name); // a saved check says the same as the engine
+  }
 });
 
 test("characters with a meaning in patterns are matched as plain text", () => {

@@ -10,7 +10,8 @@ test.describe("results", () => {
     await expect(page.locator(".sources-line")).toContainText("SEBI register: simulated data");
     await expect(page.locator(".sources-line")).toContainText("NSE equities: official snapshot");
     await page.getByRole("button", { name: "Run example: A tip with a warning sign" }).click();
-    await expect(verdict(page)).toHaveText("Warning sign");
+    await expect(verdict(page)).toHaveText("Warning signs in the wording");
+    await expect(page.locator(".verdict .finding")).toContainText("the phone in this message is not the one listed there");
     await expect(verdict(page)).toBeFocused();
     await expect(verdict(page)).toBeInViewport();
     await expect(page.locator("#result .example-tag")).toBeVisible();
@@ -37,7 +38,7 @@ test.describe("results", () => {
 
   test("third example: nothing to look up, and what to do instead", async ({ page }) => {
     await page.getByRole("button", { name: "Run example: A tip we can't confirm" }).click();
-    await expect(verdict(page)).toHaveText("Can't confirm");
+    await expect(verdict(page)).toHaveText("Warning signs in the wording");
     await expect(page.getByText("There was nothing in it we can look up.")).toBeVisible();
     await expect(page.locator(".next")).toContainText("Ask the sender for their SEBI registration number.");
   });
@@ -53,7 +54,7 @@ test.describe("results", () => {
 
   test("every marked phrase in the message leads to its result", async ({ page }) => {
     await check(page, TIP);
-    await expect(verdict(page)).toHaveText("Warning sign");
+    await expect(verdict(page)).toHaveText("Warning signs in the wording");
     const marks = page.locator(".mark");
     await expect(marks.first()).toBeVisible();
     await marks.filter({ hasText: "INFY" }).click();
@@ -61,6 +62,70 @@ test.describe("results", () => {
     await marks.filter({ hasText: "rahul.k77@okbank" }).click();
     await expect(page.locator("#upi-title")).toBeFocused();
     await expect(page.locator("#upi")).toContainText("rahul.k77@okbank");
+  });
+
+  test("scam wording: a red block with reasons, marks that lead to it, and the headline", async ({ page }) => {
+    await check(page, "Guaranteed 300% returns in 15 days, join our VIP Telegram, pay to upi scamtips@okaxis");
+    await expect(verdict(page)).toHaveText("Warning signs in the wording");
+    const block = page.locator(".wording");
+    await expect(block.getByRole("heading", { name: "Warning signs in the wording (4)" })).toBeVisible();
+    await expect(block.locator("li")).toHaveCount(4);
+    await expect(block).toContainText("Nobody can guarantee a return");
+    await page.locator(".mark", { hasText: "Guaranteed 300% returns" }).click();
+    await expect(block.locator("li").first().locator("h4")).toBeFocused();
+    await expect(page.locator(".mark", { hasText: "scamtips@okaxis" })).toBeVisible();
+  });
+
+  test("scam wording in Hindi", async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem("asli-lang", "hi"));
+    await openLive(page);
+    await page.locator("textarea").fill("इस महीने 40% पक्का मुनाफ़ा, VIP ग्रुप में अभी जुड़ें");
+    await page.locator("form.dock button[type=submit]").click();
+    await expect(page.locator(".wording")).toContainText("मुनाफ़े की गारंटी कोई नहीं दे सकता");
+    await expect(page.locator(".mark").filter({ hasText: "VIP ग्रुप" })).toBeVisible();
+  });
+
+  for (const lang of ["en", "hi"] as const) test(`a real share in a scam tip never looks like a match: page, seal, copy, saved check, ${lang}`, async ({ page, context }) => {
+    const say = lang === "en"
+      ? { head: "Warning signs in the wording", real: "The share is real, but that doesn't make this offer safe.", match: "Records match" }
+      : { head: "संदेश की भाषा में चेतावनी के संकेत", real: "शेयर असली है, लेकिन इससे यह ऑफ़र सुरक्षित नहीं हो जाता।", match: "रिकॉर्ड मेल खाते हैं" };
+    const green = "rgb(0, 90, 120)";
+    const painted = (root: string) => page.locator(`${root}, ${root} *`).evaluateAll((all, green) => all.filter((e) => { const s = getComputedStyle(e); return [s.color, s.backgroundColor, s.borderTopColor].includes(green); }).map((e) => e.className), green);
+    await page.addInitScript((l) => localStorage.setItem("asli-lang", l), lang);
+    await openLive(page);
+    // The control: the same share without the promise does lead with a match, in its colour.
+    await page.locator("textarea").fill("buy INFY");
+    await page.locator("form.dock button[type=submit]").click();
+    await expect(verdict(page)).toHaveText(say.match);
+    expect((await painted("#result")).length).toBeGreaterThan(0);
+
+    await page.locator("textarea").fill("Guaranteed returns, buy INFY");
+    await page.locator(".consent input").check();
+    await page.locator("form.dock button[type=submit]").click();
+    await expect(verdict(page)).toHaveText(say.head);
+    await expect(page.locator(".verdict-summary")).toHaveText(say.real);
+    await expect(page.locator(".verdict")).not.toContainText(say.match);
+    await expect(page.locator("#result")).toHaveClass(/tone-warning/);
+    expect(await painted("#result")).toEqual([]);
+
+    const codes = page.locator(".token-row code"), id = (await codes.nth(0).textContent())!, token = (await codes.nth(1).textContent())!;
+    await page.locator(".saved-ways button").first().click(); // remember on this device
+    await page.goto("/saved");
+    const row = page.locator(".device li").first();
+    await expect(row).toHaveClass(/tone-warning/);
+    await expect(row).toContainText(say.head);
+    await row.locator("button").first().click();
+    await expect(page.locator("#found-title")).toHaveText(say.head);
+    await expect(page.locator(".saved-result .safety-line")).toHaveText(say.real);
+    expect(await painted(".saved-result")).toEqual([]);
+    expect((await context.request.delete(`/v1/checks/${id}`, { headers: { "x-access-token": token } })).status()).toBe(200);
+  });
+
+  test("shares named without a prefix are found", async ({ page }) => {
+    await check(page, "Buy INFY and TCS now");
+    await expect(page.locator(".claim")).toHaveCount(2);
+    await expect(page.locator(".mark")).toHaveText([/INFY/, /TCS/]);
+    await expect(page.locator(".wording")).toHaveCount(0);
   });
 
   test("code in a message stays text", async ({ page }) => {
@@ -77,7 +142,7 @@ test.describe("results", () => {
     await page.getByRole("button", { name: "Copy the result" }).click();
     await expect(page.getByText("Copied. Paste it in a chat.")).toBeVisible();
     const copied = await page.evaluate(() => navigator.clipboard.readText());
-    expect(copied).toContain("Warning sign.");
+    expect(copied).toContain("Warning signs in the wording.");
     expect(copied).toContain(new URL(page.url()).origin);
     for (const secret of ["98765", "bestprofit", "rahul.k77", "Dear member"]) expect(copied).not.toContain(secret);
 
