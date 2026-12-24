@@ -21,3 +21,9 @@ asli-cf-worker/.wrangler/
 asli-backend/data/asli.db
 asli-backend/data/official/
 asli-cf-worker/data.json
+
+# Local hackathon docs, prompt drafts, and old frontend kit
+ASLI_3D_FRONTEND_PROMPT.md
+Inceptrix 3.0 brochure.pdf
+*.pptx
+Asli_frontend_kit_v2_3D/
